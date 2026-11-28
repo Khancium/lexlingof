@@ -23,7 +23,6 @@ import { AdminBulkBar } from "@/components/admin-bulk-bar";
 import { AdminPermanentDeleteButton } from "@/components/admin-permanent-delete-button";
 import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
-import { AdminCreateCategory } from "@/components/admin-create-category";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
 // Loaded on demand only -- see the identical note on the concepts admin page.
@@ -117,19 +116,6 @@ export default function AdminScenesPage() {
   // Delete button (see the delete-visibility rule near the list below).
   const [onlyMine, setOnlyMine] = useState(() => readUrlParam("mine", false));
 
-  const [slug, setSlug] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [difficulty, setDifficulty] = useState<SceneDifficulty>("medium");
-  const [estimatedSeconds, setEstimatedSeconds] = useState("");
-  const [newImageFile, setNewImageFile] = useState<File | null>(null);
-  const [newImageUrl, setNewImageUrl] = useState("");
-  const [newKeywordsText, setNewKeywordsText] = useState("");
-  const [newConceptIds, setNewConceptIds] = useState<Set<string>>(new Set());
-  const [newConceptFilter, setNewConceptFilter] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [createInfo, setCreateInfo] = useState<string | null>(null);
 
   const [coverageSceneId, setCoverageSceneId] = useState<string | null>(null);
   const [coverageConceptIds, setCoverageConceptIds] = useState<Set<string>>(new Set());
@@ -239,90 +225,6 @@ export default function AdminScenesPage() {
   function handleLimitChange(newLimit: number) {
     setLimit(newLimit);
     setOffset(0);
-  }
-
-  async function handleCreate() {
-    if (slug.trim().length === 0 || title.trim().length === 0) return;
-    setIsCreating(true);
-    setCreateError(null);
-    setCreateInfo(null);
-    try {
-      const result = await api.admin.createScene({
-        slug: slug.trim(),
-        title: title.trim(),
-        description: description.trim() || undefined,
-        difficulty,
-        estimatedDurationSeconds: estimatedSeconds ? Number(estimatedSeconds) : undefined,
-      });
-
-      if ("pending" in result) {
-        // No scene actually exists yet (a volunteer submission awaiting
-        // admin approval), so there's nothing to attach an image or concept
-        // coverage to -- surface the message and stop here.
-        setCreateInfo(result.message);
-        setSlug("");
-        setTitle("");
-        setDescription("");
-        setEstimatedSeconds("");
-        setNewImageFile(null);
-        setNewImageUrl("");
-        setNewKeywordsText("");
-        setNewConceptIds(new Set());
-        setNewConceptFilter("");
-        return;
-      }
-      const scene = result;
-
-      // Image upload (plus its keywords, which need the resulting media id)
-      // and concept coverage rows are all independent of each other once the
-      // scene exists -- fired concurrently instead of as sequential round
-      // trips, and one failing (e.g. a keyword that's already covered)
-      // doesn't block the others.
-      const tasks: Promise<unknown>[] = [];
-
-      const imageUpload = newImageFile
-        ? api.admin.uploadSceneMedia(scene.id, newImageFile)
-        : newImageUrl.trim()
-          ? api.admin.addSceneMediaUrl(scene.id, newImageUrl.trim())
-          : null;
-      if (imageUpload) {
-        tasks.push(
-          imageUpload.then((media) => {
-            // A pending media submission has no real media row yet -- there's
-            // nothing to tag keywords onto until an admin approves it.
-            if ("pending" in media) return;
-            const keywordList = newKeywordsText
-              .split(",")
-              .map((k) => k.trim())
-              .filter(Boolean);
-            return Promise.allSettled(keywordList.map((k) => api.admin.addSceneMediaKeyword(media.id, k)));
-          }),
-        );
-      }
-
-      for (const conceptId of newConceptIds) {
-        const concept = concepts.find((c) => c.id === conceptId);
-        if (!concept) continue;
-        tasks.push(api.admin.createSceneConcept({ sceneId: scene.id, conceptId, categoryId: concept.categoryId }));
-      }
-
-      await Promise.allSettled(tasks);
-
-      setSlug("");
-      setTitle("");
-      setDescription("");
-      setEstimatedSeconds("");
-      setNewImageFile(null);
-      setNewImageUrl("");
-      setNewKeywordsText("");
-      setNewConceptIds(new Set());
-      setNewConceptFilter("");
-      await load({ silent: true });
-    } catch (err) {
-      setCreateError(getErrorMessage(err, "Failed to create scene"));
-    } finally {
-      setIsCreating(false);
-    }
   }
 
   // A picked file is framed client-side (16:9, matching the server's own
@@ -676,120 +578,6 @@ export default function AdminScenesPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold text-ink">Scenes</h1>
-
-      <div className="card-duo space-y-3 rounded-2xl bg-surface p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-ink">Add New Scene</h2>
-        <div className="flex flex-wrap gap-3">
-          <input
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            placeholder="Slug"
-            className="rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-          />
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
-            className="flex-1 rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-          />
-          <select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as SceneDifficulty)}
-            className="rounded-lg bg-surface-card px-3 py-2 text-ink ring-1 ring-border"
-          >
-            {DIFFICULTIES.map((d) => (
-              <option key={d} value={d} className="capitalize">
-                {d}
-              </option>
-            ))}
-          </select>
-          <input
-            value={estimatedSeconds}
-            onChange={(e) => setEstimatedSeconds(e.target.value)}
-            placeholder="Est. duration (s)"
-            className="w-40 rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-          />
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Description"
-            className="w-full rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-          />
-        </div>
-
-        <div className="space-y-2 border-t border-border pt-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="cursor-pointer rounded-lg bg-surface-card px-3 py-2 text-sm font-semibold text-ink ring-1 ring-border hover:bg-border">
-              {newImageFile ? "Change Image" : "Choose Image (optional)"}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  setNewImageFile(e.target.files?.[0] ?? null);
-                  if (e.target.files?.[0]) setNewImageUrl("");
-                }}
-              />
-            </label>
-            {newImageFile ? <span className="text-xs text-ink-muted">{newImageFile.name}</span> : null}
-            {!newImageFile ? (
-              <>
-                <span className="text-xs text-ink-muted">or</span>
-                <input
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  placeholder="Image URL"
-                  className="min-w-64 flex-1 rounded-lg bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-gray-400 ring-1 ring-border"
-                />
-              </>
-            ) : null}
-          </div>
-          {newImageFile || newImageUrl.trim() ? (
-            <input
-              value={newKeywordsText}
-              onChange={(e) => setNewKeywordsText(e.target.value)}
-              placeholder="Keywords for this image, comma-separated (optional)"
-              className="w-full rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-            />
-          ) : null}
-        </div>
-
-        <div className="space-y-1 border-t border-border pt-3">
-          <p className="text-xs font-medium text-ink-muted">
-            Concept coverage (optional) -- admin-only annotation data, never shown to contributors.
-          </p>
-          <ConceptMultiSelect
-            concepts={concepts}
-            selectedIds={newConceptIds}
-            onToggle={(id) => setNewConceptIds((prev) => toggleInSet(prev, id))}
-            filter={newConceptFilter}
-            onFilterChange={setNewConceptFilter}
-          />
-        </div>
-
-        <button
-          onClick={handleCreate}
-          disabled={isCreating}
-          className="btn-duo bg-brand px-5 py-2 font-semibold text-ink-inverted hover:bg-brand-dark disabled:opacity-50"
-        >
-          {isCreating ? "Adding..." : "Add Scene"}
-        </button>
-        {createError ? <p className="text-sm text-red-600">{createError}</p> : null}
-        {createInfo ? <p className="text-sm text-emerald-600">{createInfo}</p> : null}
-      </div>
-
-      {!isVolunteer ? (
-        <AdminCreateCategory
-          onCreated={() => {}}
-          categories={categories}
-          canDelete
-          hideCreate
-          onDeleted={(id) => {
-            setCategories((prev) => prev.filter((c) => c.id !== id));
-            if (filterCategoryId === id) setFilterCategoryId("");
-          }}
-        />
-      ) : null}
 
       {/* Bulk CSV/paste-a-list create and bulk-delete are admin-only -- a
          volunteer's access is single-item create/delete only, per the
