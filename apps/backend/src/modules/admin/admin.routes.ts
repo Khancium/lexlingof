@@ -408,12 +408,32 @@ function reverseContributionStatsOnDelete(userId: string, moduleType: Module, st
  * already succeeded, and an orphaned file wasting space is a much smaller
  * problem than reporting failure for work that did happen.
  */
+/**
+ * A category only exists to hold concepts (plus the scene_concepts
+ * annotations that reuse its taxonomy) -- once neither references it, it has
+ * no reason to stick around. Called wherever a concept is actually removed
+ * (permanent delete only -- a soft delete leaves the row, and with it the
+ * category, in place so Undo keeps working).
+ */
+async function cleanupCategoryIfEmpty(categoryId: string): Promise<void> {
+  const [[{ n: conceptN } = { n: 0 }], [{ n: sceneN } = { n: 0 }]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(concepts).where(eq(concepts.categoryId, categoryId)),
+    db.select({ n: sql<number>`count(distinct ${sceneConcepts.sceneId})`.mapWith(Number) }).from(sceneConcepts).where(eq(sceneConcepts.categoryId, categoryId)),
+  ]);
+  if (conceptN === 0 && sceneN === 0) {
+    await db.delete(categories).where(eq(categories.id, categoryId));
+    invalidateCategoriesCache();
+  }
+}
+
 async function permanentlyDeleteContent(kind: ContentKind, id: string): Promise<PermanentDeleteOutcome> {
   const storageKeys: string[] = [];
+  let conceptCategoryId: string | null = null;
 
   if (kind === "concept") {
-    const [existing] = await db.select({ id: concepts.id }).from(concepts).where(eq(concepts.id, id)).limit(1);
+    const [existing] = await db.select({ id: concepts.id, categoryId: concepts.categoryId }).from(concepts).where(eq(concepts.id, id)).limit(1);
     if (!existing) return { id, deleted: false, reason: "Concept not found", code: "NOT_FOUND" };
+    conceptCategoryId = existing.categoryId;
 
     const media = await db.select({ storageKey: conceptMedia.storageKey }).from(conceptMedia).where(eq(conceptMedia.conceptId, id));
     storageKeys.push(...media.map((m) => m.storageKey));
@@ -472,6 +492,8 @@ async function permanentlyDeleteContent(kind: ContentKind, id: string): Promise<
       console.error(`[admin] ${kind} ${id} was deleted but its storage objects could not be removed:`, err);
     }
   }
+
+  if (conceptCategoryId) await cleanupCategoryIfEmpty(conceptCategoryId);
 
   return { id, deleted: true };
 }

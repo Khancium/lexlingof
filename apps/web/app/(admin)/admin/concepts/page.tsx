@@ -6,7 +6,6 @@ import { api, getErrorMessage, type Category, type ConceptListItem, type Openver
 import { useAuthStore } from "@/lib/store";
 import { AdminBulkUpload } from "@/components/admin-bulk-upload";
 import { AdminBulkImageUrlUpload } from "@/components/admin-bulk-image-url-upload";
-import { AdminBulkTextCreate } from "@/components/admin-bulk-text-create";
 import { AdminBulkConceptTextCreate } from "@/components/admin-bulk-concept-text-create";
 import { AdminMediaManager } from "@/components/admin-media-manager";
 import { AdminOpenverseAutofill } from "@/components/admin-openverse-autofill";
@@ -52,13 +51,6 @@ export default function AdminConceptsPage() {
   // Volunteer-only "my own additions" filter -- also unlocks their per-row
   // Delete button (see the delete-visibility rule near the table below).
   const [onlyMine, setOnlyMine] = useState(false);
-
-  const [newCategoryId, setNewCategoryId] = useState("");
-  const [newLabel, setNewLabel] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [createInfo, setCreateInfo] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState("");
@@ -142,33 +134,6 @@ export default function AdminConceptsPage() {
   function handleLimitChange(newLimit: number) {
     setLimit(newLimit);
     setOffset(0);
-  }
-
-  async function handleCreate() {
-    if (!newCategoryId || newLabel.trim().length === 0) return;
-    setIsCreating(true);
-    setCreateError(null);
-    setCreateInfo(null);
-    try {
-      const result = await api.admin.createConcept({
-        categoryId: newCategoryId,
-        labelEnglish: newLabel.trim(),
-        description: newDescription.trim() || undefined,
-      });
-      setNewLabel("");
-      setNewDescription("");
-      if ("pending" in result) {
-        // Nothing was actually created yet -- a volunteer submission
-        // awaiting admin approval, so there's no new row to reload for.
-        setCreateInfo(result.message);
-      } else {
-        await load({ silent: true });
-      }
-    } catch (err) {
-      setCreateError(getErrorMessage(err, "Failed to create concept"));
-    } finally {
-      setIsCreating(false);
-    }
   }
 
   // A picked file is framed client-side (16:9, matching the server's own
@@ -446,49 +411,11 @@ export default function AdminConceptsPage() {
     <div className="space-y-8">
       <h1 className="text-2xl font-bold text-ink">Concepts</h1>
 
-      <div className="card-duo space-y-3 rounded-2xl bg-surface p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-ink">Add New Concept</h2>
-        <div className="flex flex-wrap gap-3">
-          <select
-            value={newCategoryId}
-            onChange={(e) => setNewCategoryId(e.target.value)}
-            className="rounded-lg bg-surface-card px-3 py-2 text-ink ring-1 ring-border"
-          >
-            <option value="">Select category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nameEnglish}
-              </option>
-            ))}
-          </select>
-          <input
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-            placeholder="Label (English)"
-            className="flex-1 rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-          />
-          <input
-            value={newDescription}
-            onChange={(e) => setNewDescription(e.target.value)}
-            placeholder="Description"
-            className="flex-1 rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-          />
-          <button
-            onClick={handleCreate}
-            disabled={isCreating}
-            className="btn-duo bg-brand px-5 py-2 font-semibold text-ink-inverted hover:bg-brand-dark disabled:opacity-50"
-          >
-            {isCreating ? "Adding..." : "Add"}
-          </button>
-        </div>
-        {createError ? <p className="text-sm text-red-600">{createError}</p> : null}
-        {createInfo ? <p className="text-sm text-emerald-600">{createInfo}</p> : null}
-      </div>
-
       <AdminCreateCategory
         onCreated={(c) => setCategories((prev) => [...prev, c])}
         categories={categories}
         canDelete={!isVolunteer}
+        hideCreate
         onDeleted={(id) => {
           setCategories((prev) => prev.filter((c) => c.id !== id));
           if (filterCategoryId === id) setFilterCategoryId("");
@@ -500,13 +427,6 @@ export default function AdminConceptsPage() {
          explicit scoping decision, so none of these widgets render for them. */}
       {!isVolunteer ? (
         <>
-          <AdminBulkTextCreate
-            label="Bulk Add Categories by Text"
-            placeholder={"Nature\nTransport\nEmotions"}
-            onSubmit={(names) => api.admin.bulkCreateCategoriesText(names)}
-            onDone={() => load({ silent: true })}
-          />
-
           <AdminBulkUpload
             label="Bulk Upload Concepts"
             onUpload={(file) => api.admin.bulkUploadConcepts(file)}

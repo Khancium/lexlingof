@@ -72,6 +72,7 @@ export default function AdminSentencesPage() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [categoryDraft, setCategoryDraft] = useState({ name: "", sortOrder: "" });
 
@@ -395,113 +396,123 @@ export default function AdminSentencesPage() {
 
       {/* ------------------------------- Categories ------------------------------- */}
       <div className="card-duo space-y-3 rounded-2xl bg-surface p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-ink">Categories</h2>
-        {!isVolunteer ? (
-          <div className="flex flex-wrap gap-3">
-            <input
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
-              placeholder="New category (e.g. Greetings, Introduction, Work, Agriculture, Husbandry, Household)"
-              className={`flex-1 ${inputClass}`}
-            />
-            <button
-              onClick={handleAddCategory}
-              disabled={isAddingCategory || !newCategoryName.trim()}
-              className="btn-duo bg-brand px-5 py-2 font-semibold text-ink-inverted hover:bg-brand-dark disabled:opacity-50"
-            >
-              {isAddingCategory ? "Adding..." : "Add category"}
-            </button>
-          </div>
-        ) : null}
-        {categoryError ? <p className="text-sm text-red-600">{categoryError}</p> : null}
-        {categories.length === 0 ? (
-          <p className="text-sm text-ink-muted">No categories yet{isVolunteer ? " -- ask an admin to add some." : " -- add one above, or import sentences and tick \"create missing categories\"."}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-ink-muted">
-                <tr>
-                  <th className="px-3 py-2">Order</th>
-                  <th className="px-3 py-2">Category</th>
-                  <th className="px-3 py-2">Sentences</th>
-                  <th className="px-3 py-2">Status</th>
-                  {!isVolunteer ? <th className="px-3 py-2">Actions</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {categories.map((c) => {
-                  const editing = editingCategoryId === c.id;
-                  return (
-                    <tr key={c.id} className="border-b border-border last:border-0">
-                      <td className="px-3 py-2 text-ink-muted">
-                        {editing ? (
-                          <input
-                            value={categoryDraft.sortOrder}
-                            onChange={(e) => setCategoryDraft((d) => ({ ...d, sortOrder: e.target.value }))}
-                            className={`w-16 ${inputClass}`}
-                            inputMode="numeric"
-                          />
-                        ) : (
-                          c.sortOrder
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-ink">
-                        {editing ? (
-                          <input
-                            value={categoryDraft.name}
-                            onChange={(e) => setCategoryDraft((d) => ({ ...d, name: e.target.value }))}
-                            className={`w-full ${inputClass}`}
-                          />
-                        ) : (
-                          c.nameEnglish
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {c.activeSentenceCount} visible / {c.sentenceCount}
-                      </td>
-                      <td className="px-3 py-2">
-                        {c.isActive ? (
-                          <span className="text-xs text-ink-muted">Visible</span>
-                        ) : (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">Hidden</span>
-                        )}
-                      </td>
-                      {!isVolunteer ? (
-                        <td className="px-3 py-2">
-                          <div className="flex gap-3">
-                            {editing ? (
-                              <>
-                                <button onClick={() => saveCategory(c)} className="text-xs font-semibold text-brand hover:underline">
-                                  Save
-                                </button>
-                                <button onClick={() => setEditingCategoryId(null)} className="text-xs font-semibold text-ink-muted hover:underline">
-                                  Cancel
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button onClick={() => startEditCategory(c)} className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline">
-                                  Rename / reorder
-                                </button>
-                                <button onClick={() => toggleCategoryActive(c)} className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline">
-                                  {c.isActive ? "Hide" : "Unhide"}
-                                </button>
-                                <button onClick={() => deleteCategory(c)} className="text-xs font-semibold text-red-600 hover:underline">
-                                  Delete
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      ) : null}
+        <button
+          onClick={() => setCategoriesExpanded((prev) => !prev)}
+          className="flex w-full items-center gap-2 text-left"
+        >
+          <span className={`inline-block text-ink-muted transition-transform ${categoriesExpanded ? "rotate-90" : ""}`}>▶</span>
+          <h2 className="text-lg font-bold text-ink">Categories</h2>
+        </button>
+        {categoriesExpanded ? (
+          <>
+            {!isVolunteer ? (
+              <div className="flex flex-wrap gap-3">
+                <input
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
+                  placeholder="New category (e.g. Greetings, Introduction, Work, Agriculture, Husbandry, Household)"
+                  className={`flex-1 ${inputClass}`}
+                />
+                <button
+                  onClick={handleAddCategory}
+                  disabled={isAddingCategory || !newCategoryName.trim()}
+                  className="btn-duo bg-brand px-5 py-2 font-semibold text-ink-inverted hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {isAddingCategory ? "Adding..." : "Add category"}
+                </button>
+              </div>
+            ) : null}
+            {categoryError ? <p className="text-sm text-red-600">{categoryError}</p> : null}
+            {categories.length === 0 ? (
+              <p className="text-sm text-ink-muted">No categories yet{isVolunteer ? " -- ask an admin to add some." : " -- add one above, or import sentences and tick \"create missing categories\"."}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-border text-ink-muted">
+                    <tr>
+                      <th className="px-3 py-2">Order</th>
+                      <th className="px-3 py-2">Category</th>
+                      <th className="px-3 py-2">Sentences</th>
+                      <th className="px-3 py-2">Status</th>
+                      {!isVolunteer ? <th className="px-3 py-2">Actions</th> : null}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                  </thead>
+                  <tbody>
+                    {categories.map((c) => {
+                      const editing = editingCategoryId === c.id;
+                      return (
+                        <tr key={c.id} className="border-b border-border last:border-0">
+                          <td className="px-3 py-2 text-ink-muted">
+                            {editing ? (
+                              <input
+                                value={categoryDraft.sortOrder}
+                                onChange={(e) => setCategoryDraft((d) => ({ ...d, sortOrder: e.target.value }))}
+                                className={`w-16 ${inputClass}`}
+                                inputMode="numeric"
+                              />
+                            ) : (
+                              c.sortOrder
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-ink">
+                            {editing ? (
+                              <input
+                                value={categoryDraft.name}
+                                onChange={(e) => setCategoryDraft((d) => ({ ...d, name: e.target.value }))}
+                                className={`w-full ${inputClass}`}
+                              />
+                            ) : (
+                              c.nameEnglish
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-ink-muted">
+                            {c.activeSentenceCount} visible / {c.sentenceCount}
+                          </td>
+                          <td className="px-3 py-2">
+                            {c.isActive ? (
+                              <span className="text-xs text-ink-muted">Visible</span>
+                            ) : (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">Hidden</span>
+                            )}
+                          </td>
+                          {!isVolunteer ? (
+                            <td className="px-3 py-2">
+                              <div className="flex gap-3">
+                                {editing ? (
+                                  <>
+                                    <button onClick={() => saveCategory(c)} className="text-xs font-semibold text-brand hover:underline">
+                                      Save
+                                    </button>
+                                    <button onClick={() => setEditingCategoryId(null)} className="text-xs font-semibold text-ink-muted hover:underline">
+                                      Cancel
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button onClick={() => startEditCategory(c)} className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline">
+                                      Rename / reorder
+                                    </button>
+                                    <button onClick={() => toggleCategoryActive(c)} className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline">
+                                      {c.isActive ? "Hide" : "Unhide"}
+                                    </button>
+                                    <button onClick={() => deleteCategory(c)} className="text-xs font-semibold text-red-600 hover:underline">
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          ) : null}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : null}
       </div>
 
       {/* ------------------------------ Add a sentence ------------------------------ */}
