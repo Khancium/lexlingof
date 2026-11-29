@@ -568,6 +568,10 @@ function TranslatePageInner() {
               maxDurationMs={MAX_DURATION_MS}
               onRecordingComplete={(file, durationMs, checksum) => updateDraft({ recording: { file, durationMs, checksum } })}
               onError={(message) => setSubmitError(message)}
+              onSubmit={handleSubmit}
+              submitDisabled={!canSubmit}
+              isSubmitting={isSubmitting}
+              submitClassName="bg-emerald-600 text-white hover:bg-emerald-500"
             />
           </div>
 
@@ -625,13 +629,6 @@ function TranslatePageInner() {
               Next →
             </button>
           </div>
-          <button
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            className="btn-duo w-full bg-emerald-600 py-3 font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
-          >
-            {isSubmitting ? "Submitting..." : "Submit"}
-          </button>
         </>
       )}
     </div>

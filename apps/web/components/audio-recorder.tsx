@@ -12,6 +12,17 @@ type AudioRecorderProps = {
   maxDurationMs?: number;
   onRecordingComplete: (file: File, durationMs: number, checksumSha256: string) => void;
   onError?: (error: string) => void;
+  // When provided, a Submit button renders right alongside Play/Retake --
+  // i.e. only once there's actually something recorded, instead of a
+  // separate always-visible (merely disabled-until-then) button elsewhere
+  // on the page. Omit entirely for a caller that still wants to place its
+  // own Submit button outside this component.
+  onSubmit?: () => void;
+  submitDisabled?: boolean;
+  isSubmitting?: boolean;
+  submitLabel?: string;
+  /** Full color/hover/text classes for the Submit button -- defaults to the same brand styling as Play. */
+  submitClassName?: string;
 };
 
 function formatRemaining(ms: number): string {
@@ -25,7 +36,16 @@ function formatElapsed(ms: number): string {
   return `${mm}:${ss.toString().padStart(2, "0")}`;
 }
 
-export default function AudioRecorder({ maxDurationMs, onRecordingComplete, onError }: AudioRecorderProps) {
+export default function AudioRecorder({
+  maxDurationMs,
+  onRecordingComplete,
+  onError,
+  onSubmit,
+  submitDisabled,
+  isSubmitting,
+  submitLabel = "Submit",
+  submitClassName = "bg-brand text-ink-inverted hover:bg-brand-dark",
+}: AudioRecorderProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [durationMs, setDurationMs] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -317,13 +337,22 @@ export default function AudioRecorder({ maxDurationMs, onRecordingComplete, onEr
       <p className="text-lg font-semibold text-emerald-600">
         Recording ready -- {(durationMs / 1000).toFixed(1)}s
       </p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <button onClick={togglePlayback} className="btn-duo bg-brand px-5 py-3 font-semibold text-ink-inverted hover:bg-brand-dark">
           {isPlaying ? "Pause" : "Play"}
         </button>
         <button onClick={retake} className="btn-duo btn-duo-secondary bg-surface-card px-5 py-3 font-semibold text-ink hover:bg-border">
           Retake
         </button>
+        {onSubmit ? (
+          <button
+            onClick={onSubmit}
+            disabled={submitDisabled}
+            className={`btn-duo px-5 py-3 font-semibold transition disabled:opacity-50 ${submitClassName}`}
+          >
+            {isSubmitting ? "Submitting..." : submitLabel}
+          </button>
+        ) : null}
       </div>
     </div>
   );

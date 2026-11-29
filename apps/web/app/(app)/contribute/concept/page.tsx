@@ -472,6 +472,9 @@ function ConceptPageInner() {
                     setJustSubmitted(false);
                   }}
                   onError={(message) => setSubmitError(message)}
+                  onSubmit={handleSubmit}
+                  submitDisabled={!canSubmit}
+                  isSubmitting={isSubmitting}
                 />
               </div>
 
@@ -521,14 +524,6 @@ function ConceptPageInner() {
               {justSubmitted && !submitError ? (
                 <p className="text-center text-sm font-semibold text-emerald-600">✓ Recording saved</p>
               ) : null}
-
-              <button
-                onClick={handleSubmit}
-                disabled={!canSubmit}
-                className="btn-duo w-full bg-brand py-2.5 font-semibold text-ink-inverted transition hover:bg-brand-dark disabled:opacity-50"
-              >
-                {isSubmitting ? "Submitting..." : "Submit"}
-              </button>
             </div>
           )}
         </>
