@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { api, getErrorMessage, type Category, type Scene } from "@/lib/api";
+import { api, getErrorMessage, type Scene } from "@/lib/api";
 import { useContributorLanguage } from "@/lib/useContributorLanguage";
 import { useAuthStore } from "@/lib/store";
 import { seededShuffle } from "@/lib/shuffle";
@@ -14,8 +14,7 @@ import AudioRecorder from "@/components/audio-recorder";
 import { SuggestBetterImageButton } from "@/components/suggest-better-image-button";
 
 type Recording = { file: File; durationMs: number; checksum: string };
-type Step = "categories" | "category" | "record";
-type ActiveCategory = { id: string; name: string } | null;
+type Step = "list" | "record";
 
 const LIST_PAGE_SIZE = 24;
 
@@ -37,19 +36,7 @@ function ScenePageInner() {
   const userId = useAuthStore((state) => state.user?.id);
   const autoLoadNext = useAuthStore((state) => state.user?.autoLoadNext ?? true);
 
-  // The categories tile list. "All scenes" (no categoryId) is its own tile,
-  // not one of these -- see the categories step below.
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
-  const [categoriesError, setCategoriesError] = useState<string | null>(null);
-
-  const [step, setStep] = useState<Step>(() => (readUrlParam("view", "categories") === "list" ? "category" : "categories"));
-  // null activeCategory while step === "category" means the "All scenes" tile was picked.
-  const [activeCategory, setActiveCategory] = useState<ActiveCategory>(() => {
-    const id = readUrlParam("categoryId", "");
-    if (!id) return null;
-    return { id, name: readUrlParam("categoryName", "") };
-  });
+  const [step, setStep] = useState<Step>("list");
 
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [total, setTotal] = useState(0);
@@ -79,25 +66,12 @@ function ScenePageInner() {
   // just-restored offset back to 0 before anything's actually changed.
   const isFirstSearchRun = useRef(true);
 
-  useEffect(() => {
-    api.categories
-      .getAll({ module: "scenes" })
-      .then(setCategories)
-      .catch((err) => setCategoriesError(getErrorMessage(err, "Failed to load categories")))
-      .finally(() => setLoadingCategories(false));
-  }, []);
-
-  // Keeps the URL in sync with the open category/search/page, so a reload
-  // (or a shared link) lands back on the same spot instead of resetting to
-  // the category tiles -- only meaningful once a category (or "All scenes")
-  // is open, so the tiles step clears all of these from the URL.
+  // Keeps the URL in sync with the search/page, so a reload (or a shared
+  // link) lands back on the same spot -- only meaningful on the list step.
   useUrlStateSync({
-    view: step === "category" ? "list" : undefined,
-    categoryId: step === "category" ? (activeCategory?.id ?? undefined) : undefined,
-    categoryName: step === "category" ? (activeCategory?.name ?? undefined) : undefined,
-    search: step === "category" ? debouncedSearch : undefined,
-    offset: step === "category" ? offset : undefined,
-    limit: step === "category" ? limit : undefined,
+    search: step === "list" ? debouncedSearch : undefined,
+    offset: step === "list" ? offset : undefined,
+    limit: step === "list" ? limit : undefined,
   });
 
   function loadScenes() {
@@ -105,7 +79,7 @@ function ScenePageInner() {
     setLoadingScenes(true);
     setScenesError(null);
     api.scenes
-      .getAll({ categoryId: activeCategory?.id, search: debouncedSearch.trim() || undefined, limit, offset })
+      .getAll({ search: debouncedSearch.trim() || undefined, limit, offset })
       .then((res) => {
         if (requestId !== scenesRequestId.current) return;
         setScenes(userId ? seededShuffle(res.items, userId) : res.items);
@@ -120,10 +94,10 @@ function ScenePageInner() {
   }
 
   useEffect(() => {
-    if (step !== "category") return;
+    if (step !== "list") return;
     loadScenes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, activeCategory, limit, offset, debouncedSearch, userId]);
+  }, [step, limit, offset, debouncedSearch, userId]);
 
   // Re-query as the user types, rather than filtering the already-fetched
   // page client-side, since a search can match scenes outside the current page.
@@ -138,16 +112,6 @@ function ScenePageInner() {
     }, 250);
     return () => clearTimeout(timeout);
   }, [search]);
-
-  function openCategoryList(category: ActiveCategory) {
-    setActiveCategory(category);
-    setSearch("");
-    setDebouncedSearch("");
-    setOffset(0);
-    setScenes([]);
-    setTotal(0);
-    setStep("category");
-  }
 
   function openScene(s: Scene) {
     setScene(s);
@@ -231,11 +195,11 @@ function ScenePageInner() {
   }
 
   function backFromRecord() {
-    setStep(activeCategory !== null || scenes.length > 0 ? "category" : "categories");
+    setStep("list");
   }
 
-  /* ------------------------------- categories ------------------------------- */
-  if (step === "categories") {
+  /* ---------------------------------- list ---------------------------------- */
+  if (step === "list") {
     return (
       <div className="mx-auto max-w-4xl space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -258,49 +222,6 @@ function ScenePageInner() {
         </button>
 
         {sceneError ? <p className="text-center text-red-600">{sceneError}</p> : null}
-
-        {loadingCategories ? (
-          <p className="text-ink-muted">Loading...</p>
-        ) : categoriesError ? (
-          <p className="text-red-600">{categoriesError}</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-            <button
-              onClick={() => openCategoryList(null)}
-              className="card-duo flex flex-col items-center gap-2 rounded-2xl bg-surface p-6 text-center shadow-sm transition hover:shadow-md"
-            >
-              <span className="text-4xl">🗂️</span>
-              <span className="font-semibold text-ink">All scenes</span>
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => openCategoryList({ id: c.id, name: c.nameEnglish })}
-                className="card-duo flex flex-col items-center gap-2 rounded-2xl bg-surface p-6 text-center shadow-sm transition hover:shadow-md"
-              >
-                <span className="text-4xl">{c.icon ?? "📦"}</span>
-                <span className="font-semibold text-ink">{c.nameEnglish}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  /* ------------------------------- one category ------------------------------- */
-  if (step === "category") {
-    return (
-      <div className="mx-auto max-w-4xl space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <button
-            onClick={() => setStep("categories")}
-            className="btn-duo btn-duo-secondary shrink-0 bg-surface-card px-3 py-1.5 text-xs font-medium text-ink hover:bg-border"
-          >
-            ← All categories
-          </button>
-          <h1 className="sm:min-w-0 sm:flex-1 sm:truncate text-2xl font-bold text-ink">{activeCategory?.name ?? "All scenes"}</h1>
-        </div>
 
         <input
           value={search}

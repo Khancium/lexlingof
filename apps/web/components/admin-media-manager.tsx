@@ -26,6 +26,7 @@ export function AdminMediaManager({
   deleteMedia,
   cropMedia,
   onChanged,
+  emptyFallbackLabel,
 }: {
   itemId: string;
   aspectRatio: number;
@@ -35,6 +36,8 @@ export function AdminMediaManager({
   deleteMedia: (id: string, mediaId: string) => Promise<unknown>;
   cropMedia: (id: string, mediaId: string, file: File) => Promise<unknown>;
   onChanged?: () => void;
+  /** When there are no images yet, show this text (e.g. the concept's label) in place of an image instead of the plain "No images yet." message -- an opt-in admin display preference. */
+  emptyFallbackLabel?: string;
 }) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,7 +92,13 @@ export function AdminMediaManager({
     <div className="space-y-2">
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {items.length === 0 ? (
-        <p className="text-sm text-ink-muted">No images yet.</p>
+        emptyFallbackLabel ? (
+          <div className="flex aspect-video w-full max-w-xs items-center justify-center rounded-lg bg-[#4b3621] px-4 text-center">
+            <span className="font-semibold text-[#d4af37]">{emptyFallbackLabel}</span>
+          </div>
+        ) : (
+          <p className="text-sm text-ink-muted">No images yet.</p>
+        )
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {items.map((m) => (

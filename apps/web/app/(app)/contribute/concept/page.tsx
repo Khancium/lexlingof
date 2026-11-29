@@ -359,23 +359,19 @@ function ConceptPageInner() {
                 <button
                   key={item.id}
                   onClick={() => openConcept(item)}
-                  className={`card-duo flex flex-col items-center justify-center gap-2 rounded-2xl p-6 text-center shadow-sm transition hover:shadow-md ${
+                  className={`card-duo flex flex-col items-center overflow-hidden rounded-2xl text-center shadow-sm transition hover:shadow-md ${
                     item.hasContributed ? "bg-brand-light/40" : "bg-surface"
                   }`}
                 >
                   {item.imageUrl ? (
-                    <Image
-                      src={item.imageUrl}
-                      alt=""
-                      width={96}
-                      height={54}
-                      className="h-[54px] w-24 rounded-lg object-cover"
-                    />
+                    <Image src={item.imageUrl} alt="" width={320} height={180} className="aspect-video w-full object-cover" />
                   ) : (
-                    <span className="text-3xl">🖼️</span>
+                    <span className="flex aspect-video w-full items-center justify-center text-3xl">🖼️</span>
                   )}
-                  <span className="font-semibold text-ink">{item.labelEnglish}</span>
-                  {item.hasContributed ? <span className="text-xs text-brand-dark">✓ Contributed</span> : null}
+                  <div className="space-y-1 px-4 py-3">
+                    <span className="font-semibold text-ink">{item.labelEnglish}</span>
+                    {item.hasContributed ? <span className="block text-xs text-brand-dark">✓ Contributed</span> : null}
+                  </div>
                 </button>
               ))}
             </div>

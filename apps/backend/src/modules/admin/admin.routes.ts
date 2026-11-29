@@ -67,6 +67,7 @@ import { writeAuditLog, writeAuditLogs } from "../../services/audit-log.service.
 import { validateConfigValue } from "../../services/gamification-config.service.js";
 import { getLevelThresholds, invalidateLevelThresholdsCache, levelUpdateExpr, recomputeAllUserLevels } from "../../services/level.service.js";
 import { invalidateCategoriesCache } from "../categories/categories.routes.js";
+import { guessCategoryIcon } from "../../services/category-icons.service.js";
 import { claimPendingChange, countPendingByVolunteer, finishApproval, gateVolunteerAction, getPendingChangeById, isAutoApproved, isUniqueViolation, listPendingChanges, markRejected, releasePendingChange, setAutoApprove } from "../../services/pending-changes.service.js";
 import { storageService } from "../../services/storage.service.js";
 import { contributionStatusFields } from "../../services/contribution-status.service.js";
@@ -768,7 +769,7 @@ async function buildConceptInserts(
   if (missingByCategorySlug.size > 0) {
     const created = await db
       .insert(categories)
-      .values([...missingByCategorySlug].map(([slug, nameEnglish]) => ({ slug, nameEnglish })))
+      .values([...missingByCategorySlug].map(([slug, nameEnglish]) => ({ slug, nameEnglish, icon: guessCategoryIcon(nameEnglish) })))
       .onConflictDoNothing({ target: categories.slug })
       .returning({ id: categories.id, slug: categories.slug, nameEnglish: categories.nameEnglish });
 
@@ -1310,7 +1311,7 @@ async function applyCreateCategory(body: z.infer<typeof createCategorySchema>, a
 
   const [category] = await db
     .insert(categories)
-    .values({ slug, nameEnglish: body.nameEnglish, icon: body.icon ?? null, sortOrder: body.sortOrder ?? 0 })
+    .values({ slug, nameEnglish: body.nameEnglish, icon: body.icon ?? guessCategoryIcon(body.nameEnglish), sortOrder: body.sortOrder ?? 0 })
     .returning();
 
   // GET /categories is cached for 30 minutes; without this a brand-new category was
@@ -2672,7 +2673,7 @@ export default async function adminRoutes(fastify: FastifyInstance) {
         return;
       }
       existingSlugs.add(slug); // reserve within this batch too, so two identical pasted names don't both insert
-      toInsert.push({ rowNum, value: { slug, nameEnglish } });
+      toInsert.push({ rowNum, value: { slug, nameEnglish, icon: guessCategoryIcon(nameEnglish) } });
     });
 
     // No audit log here, matching /admin/concepts/bulk and /admin/scenes/bulk
