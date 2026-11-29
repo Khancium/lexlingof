@@ -403,12 +403,9 @@ function ConceptPageInner() {
               {/* Negative margin cancels the page shell's own px-4/sm:px-6 so
                  this reaches the true viewport edge on a phone -- the shell
                  padding is still in effect for every other block on the
-                 page, just not this one. A fixed, viewport-relative height
-                 (not the full-width 16:9 box this used elsewhere) keeps the
-                 whole record screen compact enough to fit one phone screen
-                 without scrolling, down to the Submit button. */}
+                 page, just not this one. */}
               <div className="-mx-4 sm:-mx-6">
-                <ImageCarousel images={concept.media} alt={concept.labelEnglish} heightClassName="h-[22vh] min-h-[120px] max-h-56" />
+                <ImageCarousel images={concept.media} alt={concept.labelEnglish} />
               </div>
 
               <div className="flex gap-3">
