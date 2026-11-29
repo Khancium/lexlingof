@@ -376,6 +376,7 @@ export type ConceptListItem = {
   createdAt: string;
   createdBy: string | null;
   isActive: boolean;
+  showLabelWhenNoImage: boolean;
   imageUrl: string | null;
   imageMediaId: string | null;
   hasContributed: boolean;
@@ -386,6 +387,7 @@ export type ConceptDetail = {
   slug: string;
   labelEnglish: string;
   description: string | null;
+  showLabelWhenNoImage: boolean;
   category: { id: string; name: string; slug: string };
   media: { id: string; publicUrl: string; isPrimary: boolean }[];
 };
@@ -978,8 +980,9 @@ export type AdminConceptUpdateInput = Partial<{
   description: string;
   isActive: boolean;
   sortOrder: number;
+  showLabelWhenNoImage: boolean;
 }>;
-export type BulkEditConceptsInput = { ids: string[]; categoryId?: string; isActive?: boolean };
+export type BulkEditConceptsInput = { ids: string[]; categoryId?: string; isActive?: boolean; showLabelWhenNoImage?: boolean };
 
 export type AdminSceneInput = {
   slug: string;
