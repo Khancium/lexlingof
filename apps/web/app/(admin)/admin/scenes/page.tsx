@@ -18,7 +18,6 @@ import { AdminBulkUpload } from "@/components/admin-bulk-upload";
 import { AdminBulkImageUrlUpload } from "@/components/admin-bulk-image-url-upload";
 import { AdminBulkTextCreate } from "@/components/admin-bulk-text-create";
 import { AdminMediaManager } from "@/components/admin-media-manager";
-import { AdminOpenverseAutofill } from "@/components/admin-openverse-autofill";
 import { AdminBulkBar } from "@/components/admin-bulk-bar";
 import { AdminPermanentDeleteButton } from "@/components/admin-permanent-delete-button";
 import { Pagination } from "@/components/admin-pagination";
@@ -598,19 +597,6 @@ export default function AdminScenesPage() {
             matchItems={allScenes}
             matchLabel={(s) => s.title}
             onSubmit={(pairs) => api.admin.bulkAddSceneMediaUrl(pairs.map((p) => ({ sceneId: p.id, imageUrl: p.imageUrl })))}
-            onDone={() => load({ silent: true })}
-          />
-
-          <AdminOpenverseAutofill
-            label="Auto-fill Missing Scene Images from Openverse"
-            onSubmit={() => api.admin.bulkOpenverseAutofillScenes()}
-            onDone={() => load({ silent: true })}
-          />
-
-          <AdminOpenverseAutofill
-            label="Auto-fill Missing Scene Images from Wikimedia Commons"
-            providerLabel="Wikimedia Commons"
-            onSubmit={() => api.admin.bulkWikimediaAutofillScenes()}
             onDone={() => load({ silent: true })}
           />
 

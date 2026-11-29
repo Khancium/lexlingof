@@ -8,7 +8,6 @@ import { AdminBulkUpload } from "@/components/admin-bulk-upload";
 import { AdminBulkImageUrlUpload } from "@/components/admin-bulk-image-url-upload";
 import { AdminBulkConceptTextCreate } from "@/components/admin-bulk-concept-text-create";
 import { AdminMediaManager } from "@/components/admin-media-manager";
-import { AdminOpenverseAutofill } from "@/components/admin-openverse-autofill";
 import { AdminBulkBar } from "@/components/admin-bulk-bar";
 import { AdminPermanentDeleteButton } from "@/components/admin-permanent-delete-button";
 import { Pagination } from "@/components/admin-pagination";
@@ -454,19 +453,6 @@ export default function AdminConceptsPage() {
             matchItems={allConcepts}
             matchLabel={(c) => c.labelEnglish}
             onSubmit={(pairs) => api.admin.bulkAddConceptMediaUrl(pairs.map((p) => ({ conceptId: p.id, imageUrl: p.imageUrl })))}
-            onDone={() => load({ silent: true })}
-          />
-
-          <AdminOpenverseAutofill
-            label="Auto-fill Missing Concept Images from Openverse"
-            onSubmit={() => api.admin.bulkOpenverseAutofillConcepts()}
-            onDone={() => load({ silent: true })}
-          />
-
-          <AdminOpenverseAutofill
-            label="Auto-fill Missing Concept Images from Wikimedia Commons"
-            providerLabel="Wikimedia Commons"
-            onSubmit={() => api.admin.bulkWikimediaAutofillConcepts()}
             onDone={() => load({ silent: true })}
           />
 
