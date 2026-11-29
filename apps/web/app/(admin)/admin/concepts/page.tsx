@@ -64,9 +64,11 @@ export default function AdminConceptsPage() {
   const [openverseConceptId, setOpenverseConceptId] = useState<string | null>(null);
   const [wikimediaConceptId, setWikimediaConceptId] = useState<string | null>(null);
   const [imagesConceptId, setImagesConceptId] = useState<string | null>(null);
-  // Opt-in display preference: when a concept has no images yet, show its
-  // name in the Images panel instead of the plain "No images yet." message.
-  const [showNameWhenNoImage, setShowNameWhenNoImage] = useState(false);
+  // Opt-in display preference, per concept: when a concept has no images yet,
+  // show its name in the Images panel instead of the plain "No images yet."
+  // message -- toggled individually, right alongside each row's other
+  // per-item actions (Edit, Delete, Images...), not a single page-wide switch.
+  const [showNameForIds, setShowNameForIds] = useState<Set<string>>(new Set());
   const [cropTarget, setCropTarget] = useState<{ conceptId: string; url: string } | null>(null);
   const [urlEntryValue, setUrlEntryValue] = useState("");
 
@@ -283,6 +285,15 @@ export default function AdminConceptsPage() {
 
   function toggleSelected(id: string) {
     setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleShowNameForId(id: string) {
+    setShowNameForIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -602,10 +613,6 @@ export default function AdminConceptsPage() {
             Clear
           </button>
         ) : null}
-        <label className="flex items-center gap-2 text-sm text-ink-muted">
-          <input type="checkbox" checked={showNameWhenNoImage} onChange={(e) => setShowNameWhenNoImage(e.target.checked)} />
-          Show concept name when no image
-        </label>
       </div>
 
       {loading ? (
@@ -830,6 +837,13 @@ export default function AdminConceptsPage() {
                           onUndone={() => load({ silent: true })}
                           className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline"
                         />
+                        <button
+                          onClick={() => toggleShowNameForId(concept.id)}
+                          className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline"
+                          title="In the Images panel, show this concept's name instead of 'No images yet.' when it has no image"
+                        >
+                          {showNameForIds.has(concept.id) ? "Hide name" : "Show name"}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -846,7 +860,7 @@ export default function AdminConceptsPage() {
                         deleteMedia={api.admin.deleteConceptMedia}
                         cropMedia={api.admin.cropConceptMedia}
                         onChanged={() => load({ silent: true })}
-                        emptyFallbackLabel={showNameWhenNoImage ? concept.labelEnglish : undefined}
+                        emptyFallbackLabel={showNameForIds.has(concept.id) ? concept.labelEnglish : undefined}
                       />
                     </td>
                   </tr>
