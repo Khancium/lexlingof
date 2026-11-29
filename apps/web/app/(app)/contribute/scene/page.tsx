@@ -317,6 +317,10 @@ function ScenePageInner() {
               key={scene.id}
               onRecordingComplete={(file, durationMs, checksum) => setRecording({ file, durationMs, checksum })}
               onError={(message) => setSubmitError(message)}
+              onSubmit={handleSubmit}
+              submitDisabled={!canSubmit}
+              isSubmitting={isSubmitting}
+              submitClassName="bg-amber-600 text-white hover:bg-amber-500"
             />
           </div>
 
@@ -349,14 +353,6 @@ function ScenePageInner() {
               </button>
             </div>
           ) : null}
-
-          <button
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            className="btn-duo w-full bg-amber-600 py-3 font-semibold text-white transition hover:bg-amber-500 disabled:opacity-50"
-          >
-            {isSubmitting ? "Submitting..." : "Submit"}
-          </button>
 
           <button
             onClick={() => loadDifferentScene(scene.id)}
