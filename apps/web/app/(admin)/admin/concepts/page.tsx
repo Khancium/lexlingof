@@ -63,11 +63,7 @@ export default function AdminConceptsPage() {
   const [openverseConceptId, setOpenverseConceptId] = useState<string | null>(null);
   const [wikimediaConceptId, setWikimediaConceptId] = useState<string | null>(null);
   const [imagesConceptId, setImagesConceptId] = useState<string | null>(null);
-  // Opt-in display preference, per concept: when a concept has no images yet,
-  // show its name in the Images panel instead of the plain "No images yet."
-  // message -- toggled individually, right alongside each row's other
-  // per-item actions (Edit, Delete, Images...), not a single page-wide switch.
-  const [showNameForIds, setShowNameForIds] = useState<Set<string>>(new Set());
+  const [togglingShowNameId, setTogglingShowNameId] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<{ conceptId: string; url: string } | null>(null);
   const [urlEntryValue, setUrlEntryValue] = useState("");
 
@@ -291,25 +287,40 @@ export default function AdminConceptsPage() {
     });
   }
 
-  function toggleShowNameForId(id: string) {
-    setShowNameForIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  async function handleToggleShowName(concept: ConceptListItem) {
+    setTogglingShowNameId(concept.id);
+    try {
+      await api.admin.updateConcept(concept.id, { showLabelWhenNoImage: !concept.showLabelWhenNoImage });
+      await load({ silent: true });
+    } catch (err) {
+      alert(getErrorMessage(err, "Failed to update concept"));
+    } finally {
+      setTogglingShowNameId(null);
+    }
   }
 
-  function handleBulkShowName() {
-    setShowNameForIds((prev) => new Set([...prev, ...selected]));
+  async function handleBulkShowName() {
+    setIsBulkHiding(true);
+    try {
+      await api.admin.bulkEditConcepts({ ids: [...selected], showLabelWhenNoImage: true });
+      await load({ silent: true });
+    } catch (err) {
+      alert(getErrorMessage(err, "Failed to update concepts"));
+    } finally {
+      setIsBulkHiding(false);
+    }
   }
 
-  function handleBulkHideName() {
-    setShowNameForIds((prev) => {
-      const next = new Set(prev);
-      for (const id of selected) next.delete(id);
-      return next;
-    });
+  async function handleBulkHideName() {
+    setIsBulkHiding(true);
+    try {
+      await api.admin.bulkEditConcepts({ ids: [...selected], showLabelWhenNoImage: false });
+      await load({ silent: true });
+    } catch (err) {
+      alert(getErrorMessage(err, "Failed to update concepts"));
+    } finally {
+      setIsBulkHiding(false);
+    }
   }
 
   function toggleSelectAll() {
@@ -849,11 +860,12 @@ export default function AdminConceptsPage() {
                           className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline"
                         />
                         <button
-                          onClick={() => toggleShowNameForId(concept.id)}
-                          className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline"
-                          title="In the Images panel, show this concept's name instead of 'No images yet.' when it has no image"
+                          onClick={() => handleToggleShowName(concept)}
+                          disabled={togglingShowNameId === concept.id}
+                          className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline disabled:opacity-50"
+                          title="On contributor-facing pages and in the Images panel, show this concept's name instead of a placeholder icon when it has no image"
                         >
-                          {showNameForIds.has(concept.id) ? "Hide name" : "Show name"}
+                          {togglingShowNameId === concept.id ? "Saving..." : concept.showLabelWhenNoImage ? "Hide name" : "Show name"}
                         </button>
                       </div>
                     </td>
@@ -871,7 +883,7 @@ export default function AdminConceptsPage() {
                         deleteMedia={api.admin.deleteConceptMedia}
                         cropMedia={api.admin.cropConceptMedia}
                         onChanged={() => load({ silent: true })}
-                        emptyFallbackLabel={showNameForIds.has(concept.id) ? concept.labelEnglish : undefined}
+                        emptyFallbackLabel={concept.showLabelWhenNoImage ? concept.labelEnglish : undefined}
                       />
                     </td>
                   </tr>

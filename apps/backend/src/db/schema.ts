@@ -375,6 +375,10 @@ export const concepts = pgTable(
     description: text("description"),
     isActive: boolean("is_active").default(true).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
+    // Admin opt-in: show this concept's label (coffee-brown/golden text tile)
+    // in place of an image on contributor-facing pages, for a concept that
+    // doesn't have one yet -- instead of the generic placeholder icon.
+    showLabelWhenNoImage: boolean("show_label_when_no_image").default(false).notNull(),
     // Null for every row created before this column existed (admin-created,
     // no single author) and for anything an admin/super_admin creates going
     // forward -- only ever populated for a volunteer's own creation, so the

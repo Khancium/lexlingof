@@ -367,6 +367,10 @@ function ConceptPageInner() {
                 >
                   {item.imageUrl ? (
                     <Image src={item.imageUrl} alt="" width={320} height={180} className="aspect-video w-full object-cover" />
+                  ) : item.showLabelWhenNoImage ? (
+                    <div className="flex aspect-video w-full items-center justify-center bg-[#4b3621] px-3 text-center">
+                      <span className="font-semibold text-[#d4af37]">{item.labelEnglish}</span>
+                    </div>
                   ) : (
                     <span className="flex aspect-video w-full items-center justify-center text-3xl">🖼️</span>
                   )}
@@ -405,7 +409,13 @@ function ConceptPageInner() {
                  padding is still in effect for every other block on the
                  page, just not this one. */}
               <div className="-mx-4 sm:-mx-6">
-                <ImageCarousel images={concept.media} alt={concept.labelEnglish} />
+                {concept.media.length === 0 && concept.showLabelWhenNoImage ? (
+                  <div className="flex aspect-video w-full items-center justify-center bg-[#4b3621] px-4 text-center sm:rounded-2xl">
+                    <span className="text-2xl font-semibold text-[#d4af37]">{concept.labelEnglish}</span>
+                  </div>
+                ) : (
+                  <ImageCarousel images={concept.media} alt={concept.labelEnglish} />
+                )}
               </div>
 
               <div className="flex gap-3">

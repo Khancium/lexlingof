@@ -1,0 +1,1 @@
+ALTER TABLE "concepts" ADD COLUMN "show_label_when_no_image" boolean DEFAULT false NOT NULL;

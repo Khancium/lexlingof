@@ -66,11 +66,17 @@ export default async function conceptsRoutes(fastify: FastifyInstance) {
     // bare "id" inside this subquery would resolve to concept_media.id
     // instead of the outer concepts.id (comparing a row against itself),
     // exactly the pitfall documented in ARCHITECTURE.md §2.7.
-    // A concept with no image is never shown to a plain contributor,
-    // regardless of what hasImage they asked for -- only an admin/volunteer
-    // with concepts.manage can browse imageless concepts (to find and fix
-    // them), via their own explicit hasImage filter.
-    if (hasImage === "yes" || !canManage) {
+    // A concept with no image is never shown to a plain contributor, UNLESS
+    // an admin has explicitly marked it to show its name instead -- a plain
+    // contributor has no hasImage filter of their own (the UI offers none),
+    // so this is the only gate that applies to them. An admin/volunteer with
+    // concepts.manage can still browse strictly by image presence via their
+    // own explicit hasImage filter.
+    if (!canManage) {
+      conditions.push(
+        sql`(exists (select 1 from concept_media where concept_media.concept_id = concepts.id) or ${concepts.showLabelWhenNoImage})`,
+      );
+    } else if (hasImage === "yes") {
       conditions.push(sql`exists (select 1 from concept_media where concept_media.concept_id = concepts.id)`);
     } else if (hasImage === "no") {
       conditions.push(sql`not exists (select 1 from concept_media where concept_media.concept_id = concepts.id)`);
@@ -88,6 +94,7 @@ export default async function conceptsRoutes(fastify: FastifyInstance) {
           createdAt: concepts.createdAt,
           createdBy: concepts.createdBy,
           isActive: concepts.isActive,
+          showLabelWhenNoImage: concepts.showLabelWhenNoImage,
           imageUrl: conceptMedia.publicUrl,
           imageMediaId: conceptMedia.id,
           // Tile shading needs a per-user "have I already recorded this
@@ -131,6 +138,7 @@ export default async function conceptsRoutes(fastify: FastifyInstance) {
           labelEnglish: concepts.labelEnglish,
           description: concepts.description,
           isActive: concepts.isActive,
+          showLabelWhenNoImage: concepts.showLabelWhenNoImage,
           deletedAt: concepts.deletedAt,
           categoryId: categories.id,
           categoryName: categories.nameEnglish,
@@ -151,10 +159,12 @@ export default async function conceptsRoutes(fastify: FastifyInstance) {
     // browsing the public contribute page can see an imageless concept in
     // the tile grid (that list doesn't filter it out for them), so clicking
     // into it must not 404 just because this lookup enforced the image
-    // requirement unconditionally. A hidden (isActive false) or deleted
-    // concept stays unreachable here for everyone, admin included -- this is
-    // the public contribute flow, not the admin table.
-    if (!row || !row.isActive || row.deletedAt || (!canManage && media.length === 0)) {
+    // requirement unconditionally. A concept marked showLabelWhenNoImage is
+    // reachable for everyone too, same as GET /concepts' own list gate. A
+    // hidden (isActive false) or deleted concept stays unreachable here for
+    // everyone, admin included -- this is the public contribute flow, not
+    // the admin table.
+    if (!row || !row.isActive || row.deletedAt || (!canManage && media.length === 0 && !row.showLabelWhenNoImage)) {
       throw new HttpError(404, "NOT_FOUND", "Concept not found");
     }
 
@@ -163,6 +173,7 @@ export default async function conceptsRoutes(fastify: FastifyInstance) {
       slug: row.slug,
       labelEnglish: row.labelEnglish,
       description: row.description,
+      showLabelWhenNoImage: row.showLabelWhenNoImage,
       category: { id: row.categoryId, name: row.categoryName, slug: row.categorySlug },
       media,
     };

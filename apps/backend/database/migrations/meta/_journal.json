@@ -316,6 +316,13 @@
       "when": 1794933276395,
       "tag": "0044_publishing_curated_text",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795976615453,
+      "tag": "0045_silky_colossus",
+      "breakpoints": true
     }
   ]
 }

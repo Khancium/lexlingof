@@ -1100,6 +1100,7 @@ const updateConceptSchema = z
     description: z.string().optional(),
     isActive: z.boolean().optional(),
     sortOrder: z.number().int().optional(),
+    showLabelWhenNoImage: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: "At least one field is required" });
 
@@ -1170,7 +1171,8 @@ const bulkEditConceptsSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(BULK_IDS_MAX),
   categoryId: z.string().uuid().optional(),
   isActive: z.boolean().optional(),
-}).refine((data) => data.categoryId !== undefined || data.isActive !== undefined, {
+  showLabelWhenNoImage: z.boolean().optional(),
+}).refine((data) => data.categoryId !== undefined || data.isActive !== undefined || data.showLabelWhenNoImage !== undefined, {
   message: "At least one field to change is required",
 });
 

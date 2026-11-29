@@ -43,7 +43,11 @@ async function loadActiveCategoriesWithCounts() {
   const conceptRows = await db
     .select({
       categoryId: concepts.categoryId,
-      hasImage: sql<boolean>`exists (select 1 from concept_media where concept_media.concept_id = concepts.id)`,
+      // A concept counts as "visible" to a plain contributor either because it
+      // has an image, or because an admin has explicitly marked it to show
+      // its name instead -- see the matching contributor-facing gate in
+      // concepts.routes.ts' GET /concepts.
+      visible: sql<boolean>`(exists (select 1 from concept_media where concept_media.concept_id = concepts.id) or ${concepts.showLabelWhenNoImage})`,
     })
     .from(concepts)
     .where(and(eq(concepts.isActive, true), isNull(concepts.deletedAt)));
@@ -52,7 +56,7 @@ async function loadActiveCategoriesWithCounts() {
   const visibleCountByCategory = new Map<string, number>();
   for (const row of conceptRows) {
     countByCategory.set(row.categoryId, (countByCategory.get(row.categoryId) ?? 0) + 1);
-    if (row.hasImage) {
+    if (row.visible) {
       visibleCountByCategory.set(row.categoryId, (visibleCountByCategory.get(row.categoryId) ?? 0) + 1);
     }
   }
