@@ -297,9 +297,11 @@ function ConceptPageInner() {
             ← Back
           </button>
         )}
-        <h1 className="sm:min-w-0 sm:flex-1 sm:truncate text-2xl font-bold text-ink">
-          {step === "categories" ? "Record a Word" : category ? category.name : "Record a Word"}
-        </h1>
+        {step !== "record" ? (
+          <h1 className="sm:min-w-0 sm:flex-1 sm:truncate text-2xl font-bold text-ink">
+            {step === "categories" ? "Record a Word" : category ? category.name : "Record a Word"}
+          </h1>
+        ) : null}
       </div>
 
       {step === "categories" && (
@@ -397,36 +399,39 @@ function ConceptPageInner() {
           ) : conceptError || !concept ? (
             <p className="text-red-600">{conceptError ?? "Failed to load object"}</p>
           ) : (
-            <>
+            <div className="space-y-2">
               {/* Negative margin cancels the page shell's own px-4/sm:px-6 so
                  this reaches the true viewport edge on a phone -- the shell
                  padding is still in effect for every other block on the
-                 page, just not this one. */}
+                 page, just not this one. A fixed, viewport-relative height
+                 (not the full-width 16:9 box this used elsewhere) keeps the
+                 whole record screen compact enough to fit one phone screen
+                 without scrolling, down to the Submit button. */}
               <div className="-mx-4 sm:-mx-6">
-                <ImageCarousel images={concept.media} alt={concept.labelEnglish} />
+                <ImageCarousel images={concept.media} alt={concept.labelEnglish} heightClassName="h-[22vh] min-h-[120px] max-h-56" />
               </div>
 
               <div className="flex gap-3">
                 <button
                   onClick={() => goToAdjacentConcept(-1)}
                   disabled={conceptIndex <= 0}
-                  className="btn-duo btn-duo-secondary flex-1 bg-surface-card py-3 font-semibold text-ink transition hover:bg-border disabled:opacity-50"
+                  className="btn-duo btn-duo-secondary flex-1 bg-surface-card py-2 text-sm font-semibold text-ink transition hover:bg-border disabled:opacity-50"
                 >
                   ← Previous
                 </button>
                 <button
                   onClick={() => goToAdjacentConcept(1)}
                   disabled={conceptIndex === -1 || conceptIndex >= concepts.length - 1}
-                  className="btn-duo btn-duo-secondary flex-1 bg-surface-card py-3 font-semibold text-ink transition hover:bg-border disabled:opacity-50"
+                  className="btn-duo btn-duo-secondary flex-1 bg-surface-card py-2 text-sm font-semibold text-ink transition hover:bg-border disabled:opacity-50"
                 >
                   Next →
                 </button>
               </div>
 
               <div className="text-center">
-                <div className="text-2xl font-bold text-ink">{concept.labelEnglish}</div>
-                <div className="text-sm text-ink-muted">{concept.category.name}</div>
-                <div className="mt-1 flex justify-center gap-3">
+                <div className="text-xl font-bold text-ink">{concept.labelEnglish}</div>
+                <div className="text-xs text-ink-muted">{concept.category.name}</div>
+                <div className="mt-0.5 flex justify-center gap-3">
                   <SuggestBetterImageButton itemLabel={concept.labelEnglish} conceptId={concept.id} />
                   <Link href={`/forum?conceptId=${concept.id}`} className="text-xs font-semibold text-brand hover:underline">
                     💬 Share to Forum
@@ -442,7 +447,7 @@ function ConceptPageInner() {
                     <button
                       key={idx}
                       onClick={() => selectSynonym(idx)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition ${
                         synonymIndex === idx
                           ? "bg-brand text-ink-inverted"
                           : recorded
@@ -461,7 +466,7 @@ function ConceptPageInner() {
                 </p>
               ) : null}
 
-              <div className="card-duo flex flex-col items-center justify-center gap-2 rounded-2xl bg-surface py-6 shadow-sm">
+              <div className="card-duo flex flex-col items-center justify-center gap-2 rounded-2xl bg-surface py-3 shadow-sm">
                 <AudioRecorder
                   key={synonymIndex}
                   maxDurationMs={10000}
@@ -477,37 +482,37 @@ function ConceptPageInner() {
                 <button
                   type="button"
                   onClick={() => setDetailsOpen((v) => !v)}
-                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                  className="flex w-full items-center justify-between px-4 py-2 text-left text-sm"
                 >
                   <span className="font-medium text-ink">Add word details (optional)</span>
                   <span className={`text-ink-muted transition-transform ${detailsOpen ? "rotate-180" : ""}`}>▾</span>
                 </button>
                 {detailsOpen && (
-                  <div className="space-y-3 px-5 pb-5">
+                  <div className="space-y-2 px-4 pb-4">
                     <input
                       value={nativeWord}
                       onChange={(e) => setNativeWord(e.target.value)}
                       placeholder="Your word"
-                      className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
+                      className="w-full rounded-lg bg-surface-card px-4 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
                     />
                     <input
                       value={romanization}
                       onChange={(e) => setRomanization(e.target.value)}
                       placeholder="Romanization"
-                      className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
+                      className="w-full rounded-lg bg-surface-card px-4 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
                     />
                     <input
                       value={ipa}
                       onChange={(e) => setIpa(e.target.value)}
                       placeholder="IPA"
-                      className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
+                      className="w-full rounded-lg bg-surface-card px-4 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
                     />
                   </div>
                 )}
               </div>
 
               {!languageId && !languageLoading ? (
-                <p className="text-center text-red-600">
+                <p className="text-center text-sm text-red-600">
                   Your language isn&apos;t set yet.{" "}
                   <Link href="/onboarding" className="font-semibold underline">
                     Complete your profile
@@ -515,19 +520,19 @@ function ConceptPageInner() {
                   before contributing.
                 </p>
               ) : null}
-              {submitError ? <p className="text-center text-red-600">{submitError}</p> : null}
+              {submitError ? <p className="text-center text-sm text-red-600">{submitError}</p> : null}
               {justSubmitted && !submitError ? (
-                <p className="text-center font-semibold text-emerald-600">✓ Recording saved</p>
+                <p className="text-center text-sm font-semibold text-emerald-600">✓ Recording saved</p>
               ) : null}
 
               <button
                 onClick={handleSubmit}
                 disabled={!canSubmit}
-                className="btn-duo w-full bg-brand py-3 font-semibold text-ink-inverted transition hover:bg-brand-dark disabled:opacity-50"
+                className="btn-duo w-full bg-brand py-2.5 font-semibold text-ink-inverted transition hover:bg-brand-dark disabled:opacity-50"
               >
                 {isSubmitting ? "Submitting..." : "Submit"}
               </button>
-            </>
+            </div>
           )}
         </>
       )}

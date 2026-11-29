@@ -19,10 +19,13 @@ export function ImageCarousel({
   images,
   alt,
   roundedClassName = "sm:rounded-2xl",
+  heightClassName = "aspect-video",
 }: {
   images: { id: string; publicUrl: string }[];
   alt: string;
   roundedClassName?: string;
+  /** Overrides the default 16:9-by-width sizing -- e.g. a fixed/viewport-relative height so the box stays compact regardless of screen width. */
+  heightClassName?: string;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -41,7 +44,7 @@ export function ImageCarousel({
 
   if (images.length === 0) {
     return (
-      <div className={`flex aspect-video w-full items-center justify-center bg-surface-card text-5xl ${roundedClassName}`}>
+      <div className={`flex w-full items-center justify-center bg-surface-card text-5xl ${heightClassName} ${roundedClassName}`}>
         🖼️
       </div>
     );
@@ -49,7 +52,7 @@ export function ImageCarousel({
 
   if (images.length === 1) {
     return (
-      <div className={`relative aspect-video w-full overflow-hidden ${roundedClassName}`}>
+      <div className={`relative w-full overflow-hidden ${heightClassName} ${roundedClassName}`}>
         <Image src={images[0]!.publicUrl} alt={alt} fill sizes="100vw" className="object-cover" priority />
       </div>
     );
@@ -64,7 +67,7 @@ export function ImageCarousel({
         style={{ scrollbarWidth: "none" }}
       >
         {images.map((image, i) => (
-          <div key={image.id} className="relative aspect-video w-full shrink-0 snap-center">
+          <div key={image.id} className={`relative w-full shrink-0 snap-center ${heightClassName}`}>
             <Image src={image.publicUrl} alt={`${alt} (${i + 1} of ${images.length})`} fill sizes="100vw" className="object-cover" priority={i === 0} />
           </div>
         ))}
