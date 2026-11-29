@@ -300,6 +300,18 @@ export default function AdminConceptsPage() {
     });
   }
 
+  function handleBulkShowName() {
+    setShowNameForIds((prev) => new Set([...prev, ...selected]));
+  }
+
+  function handleBulkHideName() {
+    setShowNameForIds((prev) => {
+      const next = new Set(prev);
+      for (const id of selected) next.delete(id);
+      return next;
+    });
+  }
+
   function toggleSelectAll() {
     setSelected((prev) => (prev.size === concepts.length ? new Set() : new Set(concepts.map((c) => c.id))));
   }
@@ -515,6 +527,19 @@ export default function AdminConceptsPage() {
               className="btn-duo btn-duo-secondary bg-surface-card px-4 py-2 text-sm font-semibold text-ink hover:bg-border disabled:opacity-50"
             >
               Unhide selected
+            </button>
+            <button
+              onClick={handleBulkShowName}
+              title="In the Images panel, show each selected concept's name instead of 'No images yet.' when it has no image"
+              className="btn-duo btn-duo-secondary bg-surface-card px-4 py-2 text-sm font-semibold text-ink hover:bg-border"
+            >
+              Show name (selected)
+            </button>
+            <button
+              onClick={handleBulkHideName}
+              className="btn-duo btn-duo-secondary bg-surface-card px-4 py-2 text-sm font-semibold text-ink hover:bg-border"
+            >
+              Hide name (selected)
             </button>
           </AdminBulkBar>
           {bulkAutofillInfo ? <p className="text-sm text-emerald-600">{bulkAutofillInfo}</p> : null}
