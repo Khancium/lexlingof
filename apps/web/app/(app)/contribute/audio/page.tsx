@@ -4,25 +4,19 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { api, getErrorMessage } from "@/lib/api";
 import { useContributorLanguage } from "@/lib/useContributorLanguage";
+import AudioRecorder from "@/components/audio-recorder";
 
-const RECORDING_TYPES = ["conversation", "story", "interview", "speech", "song", "other"] as const;
+const RECORDING_TYPES = ["conversation", "story", "interview", "speech", "song", "proverb", "poetry", "word", "other"] as const;
 const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
-
-type Segment = {
-  segmentIndex: number;
-  startMs: string;
-  endMs: string;
-  nativeText: string;
-  romanization: string;
-  ipa: string;
-  speakerLabel: string;
-};
+const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
 
 // <audio>.duration is Infinity for a lot of MediaRecorder-produced webm
 // files (Chromium can't read a duration from the container header), so a
 // plain onloadedmetadata read raises "duration must be positive" downstream.
 // Seeking to a huge time forces the browser to scan the file and resolve
-// the real duration -- the standard workaround for this Chromium bug.
+// the real duration -- the standard workaround for this Chromium bug. Only
+// needed for a file picked from disk -- a direct recording already knows
+// its own duration from AudioRecorder's own timer.
 function getAudioFileDurationMs(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -52,9 +46,19 @@ function getAudioFileDurationMs(file: File): Promise<number> {
 export default function AudioUploadPage() {
   const { languageId, dialectId, isLoading: languageLoading } = useContributorLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
+  const [inputMode, setInputMode] = useState<"upload" | "record">("upload");
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  // Set only when `file` came from AudioRecorder, which already knows its
+  // exact duration -- skips re-deriving it from the blob (see the Chromium
+  // workaround above, which a recorded webm needs but we don't have to pay
+  // for twice).
+  const [recordedDurationMs, setRecordedDurationMs] = useState<number | null>(null);
+
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [recordingType, setRecordingType] = useState<(typeof RECORDING_TYPES)[number]>("conversation");
@@ -67,8 +71,6 @@ export default function AudioUploadPage() {
   const [romanization, setRomanization] = useState("");
   const [ipa, setIpa] = useState("");
   const [englishTranslation, setEnglishTranslation] = useState("");
-  const [segmentsOpen, setSegmentsOpen] = useState(false);
-  const [segments, setSegments] = useState<Segment[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -82,22 +84,29 @@ export default function AudioUploadPage() {
       setSubmitError("File exceeds the 100MB limit");
       return;
     }
+    setRecordedDurationMs(null);
     setFile(selected);
   }
 
-  function addSegment() {
-    setSegments((prev) => [
-      ...prev,
-      { segmentIndex: prev.length, startMs: "", endMs: "", nativeText: "", romanization: "", ipa: "", speakerLabel: "" },
-    ]);
+  function handleRecordingComplete(recordedFile: File, durationMs: number) {
+    setSubmitError(null);
+    setJustSubmitted(false);
+    setRecordedDurationMs(durationMs);
+    setFile(recordedFile);
   }
 
-  function updateSegment(index: number, patch: Partial<Segment>) {
-    setSegments((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
-  }
-
-  function removeSegment(index: number) {
-    setSegments((prev) => prev.filter((_, i) => i !== index).map((s, i) => ({ ...s, segmentIndex: i })));
+  function handlePhotoSelected(selected: File | undefined | null) {
+    if (!selected) return;
+    setPhotoError(null);
+    if (!selected.type.startsWith("image/")) {
+      setPhotoError("That doesn't look like an image file");
+      return;
+    }
+    if (selected.size > MAX_PHOTO_SIZE_BYTES) {
+      setPhotoError("Photo exceeds the 10MB limit");
+      return;
+    }
+    setPhoto(selected);
   }
 
   async function handleSubmit() {
@@ -106,12 +115,11 @@ export default function AudioUploadPage() {
     setSubmitError(null);
     setJustSubmitted(false);
     try {
-      const durationMs = await getAudioFileDurationMs(file);
-      const validSegments = segments.filter((s) => s.startMs !== "" && s.endMs !== "");
+      const durationMs = recordedDurationMs ?? (await getAudioFileDurationMs(file));
 
-      // A single request hands the audio + fields to the backend's buffer,
-      // which acks immediately and finishes the R2 upload + DB writes
-      // (submit, transcription, segments) in the background.
+      // A single request hands the audio (+ optional photo) + fields to the
+      // backend's buffer, which acks immediately and finishes the storage
+      // upload(s) + DB writes (submit, transcription) in the background.
       await api.buffer.submitAudioUpload(
         {
           languageId,
@@ -131,21 +139,14 @@ export default function AudioUploadPage() {
                   englishTranslation: englishTranslation.trim() || undefined,
                 }
               : undefined,
-          segments: validSegments.length
-            ? validSegments.map((s) => ({
-                startMs: Number(s.startMs),
-                endMs: Number(s.endMs),
-                nativeText: s.nativeText.trim() || undefined,
-                romanization: s.romanization.trim() || undefined,
-                ipa: s.ipa.trim() || undefined,
-                speakerLabel: s.speakerLabel.trim() || undefined,
-              }))
-            : undefined,
         },
         file,
+        photo ?? undefined,
       );
 
       setFile(null);
+      setRecordedDurationMs(null);
+      setPhoto(null);
       setTitle("");
       setDescription("");
       setLocation("");
@@ -154,10 +155,9 @@ export default function AudioUploadPage() {
       setRomanization("");
       setIpa("");
       setEnglishTranslation("");
-      setSegments([]);
       setDetailsOpen(false);
-      setSegmentsOpen(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+      if (photoInputRef.current) photoInputRef.current.value = "";
       setJustSubmitted(true);
     } catch (err) {
       setSubmitError(getErrorMessage(err, "Failed to upload audio"));
@@ -181,33 +181,75 @@ export default function AudioUploadPage() {
         <h1 className="sm:min-w-0 sm:flex-1 sm:truncate text-2xl font-bold text-ink">Upload Audio</h1>
       </div>
 
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setIsDragging(false);
-          handleFileSelected(e.dataTransfer.files[0]);
-        }}
-        onClick={() => fileInputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed py-12 text-center transition ${
-          isDragging ? "border-brand bg-brand-light" : "border-border"
-        }`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="audio/*"
-          className="hidden"
-          onChange={(e) => handleFileSelected(e.target.files?.[0])}
-        />
-        <p className="text-ink">{file ? file.name : "Drag and drop an audio file, or click to select"}</p>
-        {file ? <p className="mt-1 text-sm text-ink-muted">{(file.size / (1024 * 1024)).toFixed(2)} MB</p> : null}
+      <div className="flex gap-2 rounded-full bg-surface-card p-1 ring-1 ring-border">
+        <button
+          type="button"
+          onClick={() => setInputMode("upload")}
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+            inputMode === "upload" ? "bg-brand text-ink-inverted" : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          Upload a file
+        </button>
+        <button
+          type="button"
+          onClick={() => setInputMode("record")}
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+            inputMode === "record" ? "bg-brand text-ink-inverted" : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          Record directly
+        </button>
       </div>
-      <p className="text-center text-xs text-ink-muted">Maximum file size: 100MB</p>
+
+      {file ? (
+        <p className="text-center text-sm font-semibold text-emerald-600">
+          ✓ {recordedDurationMs !== null ? `Recording ready (${(recordedDurationMs / 1000).toFixed(1)}s)` : file.name} queued
+        </p>
+      ) : null}
+
+      {inputMode === "upload" ? (
+        <>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              handleFileSelected(e.dataTransfer.files[0]);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed py-12 text-center transition ${
+              isDragging ? "border-brand bg-brand-light" : "border-border"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              onChange={(e) => handleFileSelected(e.target.files?.[0])}
+            />
+            <p className="text-ink">{file && recordedDurationMs === null ? file.name : "Drag and drop an audio file, or click to select"}</p>
+            {file && recordedDurationMs === null ? (
+              <p className="mt-1 text-sm text-ink-muted">{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
+            ) : null}
+          </div>
+          <p className="text-center text-xs text-ink-muted">Maximum file size: 100MB</p>
+        </>
+      ) : (
+        <div className="card-duo flex flex-col items-center gap-2 rounded-2xl bg-surface py-5 shadow-sm">
+          {/* No maxDurationMs -- Module 2 recordings carry no duration limit, same as an uploaded file. */}
+          <AudioRecorder
+            key={inputMode}
+            onRecordingComplete={(recordedFile, durationMs) => handleRecordingComplete(recordedFile, durationMs)}
+            onError={(message) => setSubmitError(message)}
+          />
+        </div>
+      )}
 
       <input
         value={title}
@@ -235,18 +277,52 @@ export default function AudioUploadPage() {
         rows={3}
         className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
       />
-      <input
-        value={location}
-        onChange={(e) => setLocation(e.target.value)}
-        placeholder="Location"
-        className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
-      />
-      <input
-        type="date"
-        value={recordedAt}
-        onChange={(e) => setRecordedAt(e.target.value)}
-        className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink ring-1 ring-border"
-      />
+
+      {/* Location + date together in one compact row instead of two separate full-width blocks. */}
+      <div className="flex items-center gap-2 rounded-lg bg-surface-card px-3 py-2 ring-1 ring-border focus-within:ring-2 focus-within:ring-brand">
+        <input
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          placeholder="Location"
+          className="min-w-0 flex-1 bg-transparent px-1 py-1 text-sm text-ink placeholder:text-gray-400 focus:outline-none"
+        />
+        <div className="h-5 w-px shrink-0 bg-border" />
+        <input
+          type="date"
+          value={recordedAt}
+          onChange={(e) => setRecordedAt(e.target.value)}
+          className="shrink-0 bg-transparent px-1 py-1 text-sm text-ink focus:outline-none"
+        />
+      </div>
+
+      <div className="flex items-center gap-3 rounded-lg bg-surface-card px-4 py-3 ring-1 ring-border">
+        <label className="cursor-pointer text-sm font-semibold text-brand hover:underline">
+          {photo ? "Change photo" : "Add a photo (optional)"}
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
+          />
+        </label>
+        {photo ? (
+          <>
+            <span className="min-w-0 flex-1 truncate text-sm text-ink-muted">{photo.name}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setPhoto(null);
+                if (photoInputRef.current) photoInputRef.current.value = "";
+              }}
+              className="text-xs font-semibold text-red-600 hover:underline"
+            >
+              Remove
+            </button>
+          </>
+        ) : null}
+      </div>
+      {photoError ? <p className="text-sm text-red-600">{photoError}</p> : null}
 
       <div className="overflow-hidden rounded-2xl bg-surface shadow-sm">
         <button
@@ -285,55 +361,6 @@ export default function AudioUploadPage() {
               rows={3}
               className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
             />
-          </div>
-        )}
-      </div>
-
-      <div className="overflow-hidden rounded-2xl bg-surface shadow-sm">
-        <button
-          type="button"
-          onClick={() => setSegmentsOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-5 py-4 text-left"
-        >
-          <span className="font-medium text-ink">Add time-coded segments (optional)</span>
-          <span className={`text-ink-muted transition-transform ${segmentsOpen ? "rotate-180" : ""}`}>▾</span>
-        </button>
-        {segmentsOpen && (
-          <div className="space-y-3 px-5 pb-5">
-            <button type="button" onClick={addSegment} className="text-sm font-semibold text-brand hover:underline">
-              + Add Time Segment
-            </button>
-
-            {segments.map((segment, index) => (
-              <div key={index} className="space-y-2 rounded-xl bg-surface-card p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-ink">Segment {index + 1}</span>
-                  <button type="button" onClick={() => removeSegment(index)} className="text-xs text-red-600 hover:underline">
-                    Remove
-                  </button>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    value={segment.startMs}
-                    onChange={(e) => updateSegment(index, { startMs: e.target.value })}
-                    placeholder="Start (ms)"
-                    className="w-1/2 rounded-lg bg-surface px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-                  />
-                  <input
-                    value={segment.endMs}
-                    onChange={(e) => updateSegment(index, { endMs: e.target.value })}
-                    placeholder="End (ms)"
-                    className="w-1/2 rounded-lg bg-surface px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-                  />
-                </div>
-                <input
-                  value={segment.nativeText}
-                  onChange={(e) => updateSegment(index, { nativeText: e.target.value })}
-                  placeholder="Native text"
-                  className="w-full rounded-lg bg-surface px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border"
-                />
-              </div>
-            ))}
           </div>
         )}
       </div>

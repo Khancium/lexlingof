@@ -711,6 +711,18 @@ export const pendingSubmissions = pgTable(
     audioDurationMs: integer("audio_duration_ms"),
     /** Set once storeAudioBuffer succeeds, so a retry after a later failure doesn't re-upload (and orphan) the audio. */
     resolvedAudioFileId: uuid("resolved_audio_file_id").references((): AnyPgColumn => audioFiles.id),
+    /**
+     * Module 2 (Upload Audio)'s optional photo attachment -- buffered the same
+     * way as the audio above (bytes in the row, not local disk) for the same
+     * redeploy-survival reason. Null for every other module, and for a
+     * Module 2 submission with no photo.
+     */
+    photoBuffer: bytea("photo_buffer"),
+    photoMimeType: text("photo_mime_type"),
+    photoFilename: text("photo_filename"),
+    /** Set once the photo is uploaded to storage, so a retry doesn't re-upload (and orphan) it. */
+    resolvedPhotoUrl: text("resolved_photo_url"),
+    resolvedPhotoStorageKey: text("resolved_photo_storage_key"),
     status: submissionStatus("status").default("pending").notNull(),
     attempts: integer("attempts").default(0).notNull(),
     errorMessage: text("error_message"),
@@ -832,6 +844,9 @@ export const audioUploads = pgTable(
     source: text("source"),
     thirdPartyConsent: boolean("third_party_consent").default(false).notNull(),
     transcriptionStatus: text("transcription_status").default("none").notNull(),
+    /** Optional reference photo (e.g. of the speaker, the written-down proverb, the location) -- not a fixed-ratio corpus image like concepts/scenes, just a capped-size upload. */
+    photoUrl: text("photo_url"),
+    photoStorageKey: text("photo_storage_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

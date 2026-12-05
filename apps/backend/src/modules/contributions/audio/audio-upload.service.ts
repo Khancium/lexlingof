@@ -36,6 +36,8 @@ export type SubmitAudioUploadInput = {
   culturalContext?: string | null;
   source?: string | null;
   thirdPartyConsent?: boolean;
+  photoUrl?: string | null;
+  photoStorageKey?: string | null;
   deviceId?: string | null;
   appVersion?: string | null;
   clientType?: string | null;
@@ -140,6 +142,8 @@ export async function submitAudioUpload(userId: string, data: SubmitAudioUploadI
         culturalContext: data.culturalContext ?? null,
         source: data.source ?? null,
         thirdPartyConsent: data.thirdPartyConsent ?? false,
+        photoUrl: data.photoUrl ?? null,
+        photoStorageKey: data.photoStorageKey ?? null,
       })
       .returning({ id: audioUploads.id });
 

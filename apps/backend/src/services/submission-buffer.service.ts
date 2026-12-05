@@ -2,6 +2,7 @@ import { and, asc, db, eq, inArray, sql } from "../db/index.js";
 import { contributions, notifications, pendingSubmissions, pointsTransactions, transcriptionSegments, transcriptions } from "../db/schema.js";
 import { HttpError } from "../utils/http-error.js";
 import { storeAudioBuffer } from "./audio-file.service.js";
+import { storageService } from "./storage.service.js";
 import { writeAuditLog } from "./audit-log.service.js";
 import { submitWordRecording, type SubmitWordRecordingInput } from "../modules/contributions/word/word.service.js";
 import { submitTranslation, type SubmitTranslationInput } from "../modules/contributions/translation/translation.service.js";
@@ -55,6 +56,8 @@ export async function enqueueSubmission(params: {
   moduleType: ModuleType;
   payload: WordPayload | TranslationPayload | AudioUploadPayload | ScenePayload;
   audio?: { buffer: Buffer; mimeType: string; filename: string; durationMs: number } | null;
+  /** TRANSCRIPTION only -- Module 2's optional photo attachment. */
+  photo?: { buffer: Buffer; mimeType: string; filename: string } | null;
 }): Promise<{ id: string }> {
   // A "Submit Again" resubmission for the exact same word/sentence/scene
   // should clear its old failed entry from My Contributions' Failed
@@ -86,6 +89,9 @@ export async function enqueueSubmission(params: {
       audioMimeType: params.audio?.mimeType ?? null,
       audioFilename: params.audio?.filename ?? null,
       audioDurationMs: params.audio?.durationMs != null ? Math.round(params.audio.durationMs) : null,
+      photoBuffer: params.photo?.buffer ?? null,
+      photoMimeType: params.photo?.mimeType ?? null,
+      photoFilename: params.photo?.filename ?? null,
     })
     .returning({ id: pendingSubmissions.id });
 
@@ -232,7 +238,14 @@ async function processOne(row: PendingRow): Promise<void> {
       case "TRANSCRIPTION": {
         const { transcription, segments, ...rest } = row.payload as AudioUploadPayload;
         if (!audioFileId) throw new Error("TRANSCRIPTION submission missing audio");
-        const r = await submitAudioUpload(row.userId, { ...rest, audioFileId, sourceBufferId: row.id });
+        const photo = await resolvePhoto(row);
+        const r = await submitAudioUpload(row.userId, {
+          ...rest,
+          audioFileId,
+          sourceBufferId: row.id,
+          photoUrl: photo?.url ?? null,
+          photoStorageKey: photo?.storageKey ?? null,
+        });
         let total = r.pointsAwarded;
 
         // One at a time, stopping at the first failure. This used to fire every write at once
@@ -418,6 +431,27 @@ async function resolveAudioFileId(row: PendingRow): Promise<string | null> {
     .where(eq(pendingSubmissions.id, row.id));
 
   return audioFileId;
+}
+
+/**
+ * Same idempotent-resolve pattern as resolveAudioFileId, for Module 2's
+ * optional photo. Returns null when the submission never had one (the
+ * common case) -- not every TRANSCRIPTION row carries a photo.
+ */
+async function resolvePhoto(row: PendingRow): Promise<{ url: string; storageKey: string } | null> {
+  if (row.resolvedPhotoUrl && row.resolvedPhotoStorageKey) {
+    return { url: row.resolvedPhotoUrl, storageKey: row.resolvedPhotoStorageKey };
+  }
+  if (!row.photoBuffer || !row.photoMimeType || !row.photoFilename) return null;
+
+  const { path, publicUrl } = await storageService.uploadAudioUploadImage(row.photoBuffer, row.photoFilename);
+
+  await db
+    .update(pendingSubmissions)
+    .set({ resolvedPhotoUrl: publicUrl, resolvedPhotoStorageKey: path, photoBuffer: null, updatedAt: new Date() })
+    .where(eq(pendingSubmissions.id, row.id));
+
+  return { url: publicUrl, storageKey: path };
 }
 
 /** Thrown for errors where retrying can't possibly help -- skips straight to "failed" instead of burning MAX_ATTEMPTS retries. */
