@@ -512,7 +512,6 @@ export type AudioUploadBufferMeta = {
   recordedAt?: string;
   durationMs: number;
   transcription?: { nativeText?: string; romanization?: string; ipa?: string; englishTranslation?: string };
-  segments?: { startMs: number; endMs: number; nativeText?: string; romanization?: string; ipa?: string; speakerLabel?: string }[];
 };
 
 export type SceneBufferMeta = {
@@ -545,6 +544,21 @@ function submitToBuffer(
   form.append("file", audio, audio.name);
   return apiClient
     .post<{ bufferId: string; status: "pending" }>(`/api/v1/contributions/buffer/${endpoint}`, form)
+    .then((r) => r.data);
+}
+
+/** Only Module 2 (Upload Audio) takes an optional second file -- a reference photo. */
+function submitAudioUploadToBuffer(
+  meta: object,
+  audio: File,
+  photo?: File,
+): Promise<{ bufferId: string; status: "pending" }> {
+  const form = new FormData();
+  form.append("meta", JSON.stringify(meta));
+  form.append("file", audio, audio.name);
+  if (photo) form.append("photo", photo, photo.name);
+  return apiClient
+    .post<{ bufferId: string; status: "pending" }>("/api/v1/contributions/buffer/audio-upload", form)
     .then((r) => r.data);
 }
 
@@ -1439,7 +1453,7 @@ export const api = {
   buffer: {
     submitWord: (meta: WordBufferMeta, audio: File) => submitToBuffer("word", meta, audio),
     submitTranslation: (meta: TranslationBufferMeta, audio: File) => submitToBuffer("translation", meta, audio),
-    submitAudioUpload: (meta: AudioUploadBufferMeta, audio: File) => submitToBuffer("audio-upload", meta, audio),
+    submitAudioUpload: (meta: AudioUploadBufferMeta, audio: File, photo?: File) => submitAudioUploadToBuffer(meta, audio, photo),
     submitScene: (meta: SceneBufferMeta, audio: File) => submitToBuffer("scene", meta, audio),
     getMine: () =>
       apiClient.get<{ items: PendingSubmissionItem[] }>("/api/v1/contributions/buffer/mine").then((r) => r.data.items),

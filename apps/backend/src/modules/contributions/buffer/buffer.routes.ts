@@ -90,10 +90,20 @@ const sceneMetaSchema = z.object({
   clientType: z.string().optional(),
 });
 
+// Module 2's optional photo attachment -- same reference-photo treatment as
+// a suggestion's attached image (see storageService.uploadAudioUploadImage),
+// not a corpus asset, so a modest cap is plenty.
+const MAX_PHOTO_FILE_BYTES = 10 * 1024 * 1024;
+
 async function readMultipartSubmission(
   request: FastifyRequest,
   maxAudioBytes: number,
-): Promise<{ meta: unknown; audio: { buffer: Buffer; mimetype: string; filename: string } }> {
+  options: { photoFieldname?: string } = {},
+): Promise<{
+  meta: unknown;
+  audio: { buffer: Buffer; mimetype: string; filename: string };
+  photo: { buffer: Buffer; mimetype: string; filename: string } | null;
+}> {
   // request.file() only sees fields that arrived BEFORE the file part in the
   // stream -- if a client ever sends "file" before "meta" (field order is
   // caller-controlled, not guaranteed), file.fields.meta would silently be
@@ -110,10 +120,17 @@ async function readMultipartSubmission(
   // been fully buffered and wasn't checked against its real ~500KB cap at all
   // until long after accepting it.
   let audio: { buffer: Buffer; mimetype: string; filename: string } | undefined;
+  let photo: { buffer: Buffer; mimetype: string; filename: string } | undefined;
   let metaValue: string | undefined;
+  const photoFieldname = options.photoFieldname ?? "photo";
 
+  // A single fileSize limit applies to every file part in the request (busboy has no
+  // per-field limit) -- set to the larger audio cap, with the photo's own, smaller cap
+  // enforced below once its size is known.
   for await (const part of request.parts({ limits: { fileSize: maxAudioBytes + 1 } })) {
-    if (part.type === "file") {
+    if (part.type === "file" && part.fieldname === photoFieldname) {
+      photo = { buffer: await part.toBuffer(), mimetype: part.mimetype, filename: part.filename };
+    } else if (part.type === "file") {
       audio = { buffer: await part.toBuffer(), mimetype: part.mimetype, filename: part.filename };
     } else if (part.fieldname === "meta") {
       metaValue = part.value as string;
@@ -126,6 +143,9 @@ async function readMultipartSubmission(
   if (!metaValue) {
     throw new HttpError(400, "MISSING_META", "A 'meta' field containing the submission JSON is required");
   }
+  if (photo && photo.buffer.byteLength > MAX_PHOTO_FILE_BYTES) {
+    throw new HttpError(400, "FILE_TOO_LARGE", `Photo exceeds the ${MAX_PHOTO_FILE_BYTES} byte limit`);
+  }
 
   let meta: unknown;
   try {
@@ -134,7 +154,7 @@ async function readMultipartSubmission(
     throw new HttpError(400, "INVALID_META", "meta must be valid JSON");
   }
 
-  return { meta, audio };
+  return { meta, audio, photo: photo ?? null };
 }
 
 export default async function bufferRoutes(fastify: FastifyInstance) {
@@ -176,7 +196,7 @@ export default async function bufferRoutes(fastify: FastifyInstance) {
   });
 
   fastify.post("/audio-upload", { preHandler: [verifyToken, requireModule(2), blockIfRestricted] }, async (request, reply) => {
-    const { meta, audio } = await readMultipartSubmission(request, DEFAULT_MAX_FILE_SIZE_BYTES);
+    const { meta, audio, photo } = await readMultipartSubmission(request, DEFAULT_MAX_FILE_SIZE_BYTES);
     const { durationMs, ...payload } = audioUploadMetaSchema.parse(meta);
 
     // Refuse an unreasonable segment list now, with a message the contributor can act on -- the
@@ -201,6 +221,7 @@ export default async function bufferRoutes(fastify: FastifyInstance) {
       moduleType: "TRANSCRIPTION",
       payload,
       audio: { buffer: audio.buffer, mimeType: audio.mimetype, filename: audio.filename, durationMs },
+      photo: photo ? { buffer: photo.buffer, mimeType: photo.mimetype, filename: photo.filename } : null,
     });
 
     reply.code(202).send({ bufferId: id, status: "pending" });

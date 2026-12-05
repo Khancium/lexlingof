@@ -510,6 +510,11 @@ class StorageService {
     return { path: data.path, publicUrl: this.getImagePublicUrl(data.path) };
   }
 
+  /** Same treatment as a suggestion's reference photo -- no fixed crop ratio, just a capped longest edge. Used for Module 2 (Upload Audio)'s optional photo attachment. */
+  async uploadAudioUploadImage(fileBuffer: Buffer, filename: string) {
+    return this.uploadSuggestionImage(fileBuffer, filename);
+  }
+
   getImagePublicUrl(path: string): string {
     const {
       data: { publicUrl },
