@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { db } from "../../../db/index.js";
 import { translations } from "../../../db/schema.js";
-import { blockIfRestricted, verifyToken } from "../../../middleware/auth.js";
+import { blockIfRestricted, requireOnboarded, verifyToken } from "../../../middleware/auth.js";
 import { assertOwnsAudioFile } from "../../../services/audio-file.service.js";
 import { requireModule } from "../../../services/feature-flags.service.js";
 import { HttpError } from "../../../utils/http-error.js";
@@ -74,7 +74,7 @@ export default async function translationRoutes(fastify: FastifyInstance) {
     return getSentenceForTranslation(request.user!.id, id);
   });
 
-  fastify.post("/sentences/:id/translation", { preHandler: [verifyToken, requireModule(3), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/sentences/:id/translation", { preHandler: [verifyToken, requireModule(3), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     const body = submitTranslationSchema.parse(request.body);
     if (body.audioFileId) await assertOwnsAudioFile(request.user!.id, body.audioFileId, "TRANSLATION");

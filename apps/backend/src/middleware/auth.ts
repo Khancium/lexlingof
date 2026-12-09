@@ -3,7 +3,7 @@ import jwt, { type JwtPayload } from "jsonwebtoken";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { db } from "../db/index.js";
-import { permissions, rolePermissions, userRole, userStats, users } from "../db/schema.js";
+import { contributorProfiles, permissions, rolePermissions, userRole, userStats, users } from "../db/schema.js";
 
 type Role = (typeof userRole.enumValues)[number];
 
@@ -155,6 +155,66 @@ export async function blockIfRestricted(request: FastifyRequest, reply: FastifyR
     reply.code(403).send({
       code: "ACCOUNT_RESTRICTED",
       message: "Your account is restricted from submitting new contributions. Contact support if you think this is a mistake.",
+    });
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                               requireOnboarded                             */
+/* -------------------------------------------------------------------------- */
+
+// Mirrors apps/web/app/(app)/layout.tsx's ONBOARDING_REQUIRED_SINCE exactly --
+// that redirect-to-/onboarding gate was client-only, so a request made
+// straight against the API (curl, a modified client, devtools) could create
+// an account and submit contributions without ever completing it. Accounts
+// from before the gate existed are grandfathered in the same way the
+// frontend already grandfathers them.
+const ONBOARDING_REQUIRED_SINCE = new Date("2026-11-25T10:41:20.000Z");
+
+const ONBOARDING_CACHE_TTL_MS = 30 * 1000;
+const onboardingCache = new Map<string, { onboarded: boolean; expiresAt: number }>();
+
+/** Called wherever a user completes onboarding so the cache can't serve a stale "not onboarded" past that point. */
+export function invalidateOnboardingCache(userId: string): void {
+  onboardingCache.delete(userId);
+}
+
+async function isOnboarded(userId: string): Promise<boolean> {
+  const cached = onboardingCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.onboarded;
+  }
+
+  const [row] = await db
+    .select({ createdAt: users.createdAt, primaryLanguageId: contributorProfiles.primaryLanguageId })
+    .from(users)
+    .leftJoin(contributorProfiles, eq(contributorProfiles.userId, users.id))
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  const onboarded = !row || !!row.primaryLanguageId || row.createdAt < ONBOARDING_REQUIRED_SINCE;
+  onboardingCache.set(userId, { onboarded, expiresAt: Date.now() + ONBOARDING_CACHE_TTL_MS });
+  return onboarded;
+}
+
+/**
+ * Apply after verifyToken on every route that lets a contributor submit new
+ * content. Admins/volunteers were never sent through the onboarding form (it
+ * only ever ran for self-registered contributors), so only "contributor" is
+ * gated.
+ */
+export async function requireOnboarded(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  if (!request.user) {
+    reply.code(401).send({ code: "UNAUTHORIZED", message: "Invalid or missing token" });
+    return;
+  }
+
+  if (request.user.role !== "contributor") return;
+
+  if (!(await isOnboarded(request.user.id))) {
+    reply.code(403).send({
+      code: "ONBOARDING_REQUIRED",
+      message: "Please complete your profile before contributing.",
     });
   }
 }

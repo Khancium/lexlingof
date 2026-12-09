@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { db } from "../../../db/index.js";
 import { audioUploads, contributions, transcriptionSegments, transcriptions } from "../../../db/schema.js";
-import { blockIfRestricted, verifyToken } from "../../../middleware/auth.js";
+import { blockIfRestricted, requireOnboarded, verifyToken } from "../../../middleware/auth.js";
 import { assertOwnsAudioFile } from "../../../services/audio-file.service.js";
 import { requireModule } from "../../../services/feature-flags.service.js";
 import { HttpError } from "../../../utils/http-error.js";
@@ -63,7 +63,7 @@ const idParamSchema = z.object({ id: z.string().uuid() });
 const segmentParamSchema = z.object({ id: z.string().uuid(), segId: z.string().uuid() });
 
 export default async function audioUploadRoutes(fastify: FastifyInstance) {
-  fastify.post("/", { preHandler: [verifyToken, requireModule(2), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/", { preHandler: [verifyToken, requireModule(2), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const body = submitSchema.parse(request.body);
     await assertOwnsAudioFile(request.user!.id, body.audioFileId, "TRANSCRIPTION");
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { db } from "../../../db/index.js";
 import { sceneContributions } from "../../../db/schema.js";
-import { blockIfRestricted, hasPermission, verifyToken } from "../../../middleware/auth.js";
+import { blockIfRestricted, hasPermission, requireOnboarded, verifyToken } from "../../../middleware/auth.js";
 import { assertOwnsAudioFile } from "../../../services/audio-file.service.js";
 import { requireModule } from "../../../services/feature-flags.service.js";
 import { HttpError } from "../../../utils/http-error.js";
@@ -81,7 +81,7 @@ export default async function sceneRoutes(fastify: FastifyInstance) {
     return getSceneById(id, canManage);
   });
 
-  fastify.post("/:id/contributions", { preHandler: [verifyToken, requireModule(4), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/:id/contributions", { preHandler: [verifyToken, requireModule(4), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const { id } = idParamSchema.parse(request.params);
     const body = submitSchema.parse(request.body);
     await assertOwnsAudioFile(request.user!.id, body.audioFileId, "SCENE");
