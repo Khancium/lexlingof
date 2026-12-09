@@ -13,7 +13,7 @@ import {
   users,
   villages,
 } from "../../db/schema.js";
-import { verifyToken } from "../../middleware/auth.js";
+import { invalidateOnboardingCache, verifyToken } from "../../middleware/auth.js";
 import { HttpError } from "../../utils/http-error.js";
 import { EDUCATION_LEVEL_OPTIONS, GENDER_OPTIONS, MOTHER_TONGUE_LANGUAGES } from "./demographics.constants.js";
 
@@ -469,6 +469,8 @@ export default async function demographicsRoutes(fastify: FastifyInstance) {
           set: { primaryLanguageId: languageId, updatedAt: new Date() },
         }),
     ]);
+
+    invalidateOnboardingCache(userId);
 
     return demographicsRow;
   });

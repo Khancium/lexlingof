@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { db } from "../../../db/index.js";
 import { concepts, pendingSubmissions, scenes, sentences } from "../../../db/schema.js";
-import { blockIfRestricted, verifyToken } from "../../../middleware/auth.js";
+import { blockIfRestricted, requireOnboarded, verifyToken } from "../../../middleware/auth.js";
 import { DEFAULT_MAX_FILE_SIZE_BYTES, WORD_MAX_FILE_SIZE_BYTES } from "../../../services/audio-file.service.js";
 import { requireModule } from "../../../services/feature-flags.service.js";
 import { HttpError } from "../../../utils/http-error.js";
@@ -158,7 +158,7 @@ async function readMultipartSubmission(
 }
 
 export default async function bufferRoutes(fastify: FastifyInstance) {
-  fastify.post("/word", { preHandler: [verifyToken, requireModule(1), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/word", { preHandler: [verifyToken, requireModule(1), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const { meta, audio } = await readMultipartSubmission(request, WORD_MAX_FILE_SIZE_BYTES);
     const { durationMs, ...payload } = wordMetaSchema.parse(meta);
 
@@ -172,7 +172,7 @@ export default async function bufferRoutes(fastify: FastifyInstance) {
     reply.code(202).send({ bufferId: id, status: "pending" });
   });
 
-  fastify.post("/translation", { preHandler: [verifyToken, requireModule(3), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/translation", { preHandler: [verifyToken, requireModule(3), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const { meta, audio } = await readMultipartSubmission(request, DEFAULT_MAX_FILE_SIZE_BYTES);
     const { durationMs, ...payload } = translationMetaSchema.parse(meta);
 
@@ -195,7 +195,7 @@ export default async function bufferRoutes(fastify: FastifyInstance) {
     reply.code(202).send({ bufferId: id, status: "pending" });
   });
 
-  fastify.post("/audio-upload", { preHandler: [verifyToken, requireModule(2), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/audio-upload", { preHandler: [verifyToken, requireModule(2), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const { meta, audio, photo } = await readMultipartSubmission(request, DEFAULT_MAX_FILE_SIZE_BYTES);
     const { durationMs, ...payload } = audioUploadMetaSchema.parse(meta);
 
@@ -227,7 +227,7 @@ export default async function bufferRoutes(fastify: FastifyInstance) {
     reply.code(202).send({ bufferId: id, status: "pending" });
   });
 
-  fastify.post("/scene", { preHandler: [verifyToken, requireModule(4), blockIfRestricted] }, async (request, reply) => {
+  fastify.post("/scene", { preHandler: [verifyToken, requireModule(4), blockIfRestricted, requireOnboarded] }, async (request, reply) => {
     const { meta, audio } = await readMultipartSubmission(request, DEFAULT_MAX_FILE_SIZE_BYTES);
     const { durationMs, ...payload } = sceneMetaSchema.parse(meta);
 
