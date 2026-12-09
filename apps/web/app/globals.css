@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 /*
- * Lexlingo "Duolingo-inspired" theme -- signature green primary, sky-blue
- * secondary, gold streak/points accent, and violet accent, on a white
+ * Lexlingo "course app" theme -- vivid orange primary (course tiles, main
+ * CTAs), sky-blue secondary (lesson screens, links), fresh-green accent
+ * (progress/success, second course color), gold for streak/points, and a
+ * small pink/magenta "gem" accent for decorative badges -- on a white
  * surface. Token names stay the same as the previous theme (--color-brand,
  * --color-ink, etc.) so most existing className strings keep working
  * unchanged; only their values moved. The one genuinely new thing is the
@@ -10,22 +12,25 @@
  * added to markup (see .btn-duo*, .card-duo).
  */
 @theme {
-  --color-brand: #58cc02; /* Duolingo green */
-  --color-brand-dark: #46a302; /* bottom-shadow shade + hover */
-  --color-brand-light: #d7ffb8;
+  --color-brand: #ff9f1c; /* course-card orange */
+  --color-brand-dark: #e8870a; /* bottom-shadow shade + hover */
+  --color-brand-light: #ffead0;
 
-  --color-secondary: #1cb0f6; /* sky blue -- selected states, links */
-  --color-secondary-dark: #1899d6;
+  --color-secondary: #29a8f2; /* sky blue -- lesson screens, links */
+  --color-secondary-dark: #1081c4;
   --color-secondary-light: #ddf4ff;
 
-  --color-accent: #ce82ff; /* violet -- decorative/secondary accent */
-  --color-accent-dark: #a568cc;
-  --color-accent-light: #f3e3ff;
+  --color-accent: #4cc46a; /* fresh green -- second course color, success */
+  --color-accent-dark: #38a355;
+  --color-accent-light: #e1f8e8;
 
-  --color-gold: #ffc800; /* streak flame / XP */
+  --color-gold: #ffc800; /* streak flame / XP / progress ring */
   --color-gold-dark: #e0ac00;
   --color-danger: #ff4b4b; /* hearts / errors */
   --color-danger-dark: #e63e3e;
+
+  --color-gem: #ff5ba8; /* pink/magenta -- small decorative badges */
+  --color-gem-dark: #e63d8a;
 
   --color-surface: #ffffff;
   --color-surface-muted: #f7f7f7;
