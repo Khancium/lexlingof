@@ -16,7 +16,6 @@ const LINKS = [
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/corpus", label: "Corpus" },
   { href: "/forum", label: "Forum" },
-  { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
 ];
 
@@ -92,7 +91,14 @@ export default function Nav() {
         <div className="flex items-center gap-1 md:gap-3">
           {user ? <NotificationBell /> : null}
           <div className="hidden items-center gap-3 md:flex">
-            <span className="text-sm text-ink-muted">{user?.displayName}</span>
+            <Link
+              href="/profile"
+              className={`text-sm font-medium transition ${
+                isActive("/profile") ? "text-brand" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {user?.displayName}
+            </Link>
             <button
               onClick={() => setConfirmingLogout(true)}
               className="rounded-full bg-surface-card px-3 py-2 text-sm font-medium text-ink hover:bg-border"
@@ -125,7 +131,14 @@ export default function Nav() {
             </Link>
           ))}
           <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
-            <span className="text-sm text-ink-muted">{user?.displayName}</span>
+            <Link
+              href="/profile"
+              className={`text-sm font-medium transition ${
+                isActive("/profile") ? "text-brand" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {user?.displayName}
+            </Link>
             <button
               onClick={() => setConfirmingLogout(true)}
               className="rounded-full bg-surface-card px-3 py-2 text-sm font-medium text-ink hover:bg-border"
