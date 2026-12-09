@@ -12,9 +12,16 @@ import { HttpError } from "../../utils/http-error.js";
 const idParamSchema = z.object({ id: z.string().uuid() });
 const nameSchema = z.string().trim().min(1).max(100);
 
-const createSchema = z.object({ nameEnglish: nameSchema, sortOrder: z.number().int().min(0).optional() });
+const iconSchema = z.string().trim().min(1).optional();
+
+const createSchema = z.object({ nameEnglish: nameSchema, sortOrder: z.number().int().min(0).optional(), icon: iconSchema });
 const updateSchema = z
-  .object({ nameEnglish: nameSchema.optional(), sortOrder: z.number().int().min(0).optional(), isActive: z.boolean().optional() })
+  .object({
+    nameEnglish: nameSchema.optional(),
+    sortOrder: z.number().int().min(0).optional(),
+    isActive: z.boolean().optional(),
+    icon: iconSchema,
+  })
   .refine((d) => Object.keys(d).length > 0, { message: "At least one field is required" });
 
 /**
@@ -33,6 +40,7 @@ export default async function sentenceCategoriesRoutes(fastify: FastifyInstance)
         id: sentenceCategories.id,
         slug: sentenceCategories.slug,
         nameEnglish: sentenceCategories.nameEnglish,
+        icon: sentenceCategories.icon,
         sortOrder: sentenceCategories.sortOrder,
         isActive: sentenceCategories.isActive,
         createdAt: sentenceCategories.createdAt,
@@ -48,7 +56,7 @@ export default async function sentenceCategoriesRoutes(fastify: FastifyInstance)
 
   fastify.post("/admin/sentence-categories", { preHandler: write }, async (request, reply) => {
     const body = createSchema.parse(request.body);
-    const { category, created } = await createSentenceCategory(body.nameEnglish, body.sortOrder);
+    const { category, created } = await createSentenceCategory(body.nameEnglish, body.sortOrder, body.icon);
 
     if (created) {
       await writeAuditLog({

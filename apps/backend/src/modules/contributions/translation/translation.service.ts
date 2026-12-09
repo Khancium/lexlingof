@@ -124,6 +124,7 @@ export async function getSentenceCategoryTiles(userId: string) {
       id: sentenceCategories.id,
       slug: sentenceCategories.slug,
       name: sentenceCategories.nameEnglish,
+      icon: sentenceCategories.icon,
       sortOrder: sentenceCategories.sortOrder,
       sentenceCount: sql<number>`count(distinct ${sentences.id})`.mapWith(Number),
       translatedCount: sql<number>`count(distinct ${translations.id})`.mapWith(Number),

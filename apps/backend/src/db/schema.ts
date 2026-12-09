@@ -426,6 +426,7 @@ export const sentenceCategories = pgTable("sentence_categories", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
   nameEnglish: text("name_english").notNull(),
+  icon: text("icon"),
   /** Display order of the category tiles. */
   sortOrder: integer("sort_order").default(0).notNull(),
   isActive: boolean("is_active").default(true).notNull(),

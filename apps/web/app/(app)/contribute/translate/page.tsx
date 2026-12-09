@@ -405,7 +405,7 @@ function TranslatePageInner() {
                   onClick={() => openCategory(c)}
                   className="card-duo flex flex-col items-center gap-2 rounded-2xl bg-surface p-5 text-center shadow-sm transition hover:shadow-md"
                 >
-                  <span className="text-3xl">{done ? "✅" : "💬"}</span>
+                  <span className="text-3xl">{done ? "✅" : (c.icon ?? "💬")}</span>
                   <span className="font-semibold text-ink">{c.name}</span>
                   <span className="text-xs text-ink-muted">
                     {c.translatedCount} / {c.sentenceCount} translated
