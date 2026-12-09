@@ -1,0 +1,1 @@
+ALTER TABLE "sentence_categories" ADD COLUMN "icon" text;

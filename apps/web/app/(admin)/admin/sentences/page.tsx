@@ -463,7 +463,10 @@ export default function AdminSentencesPage() {
                                 className={`w-full ${inputClass}`}
                               />
                             ) : (
-                              c.nameEnglish
+                              <>
+                                {c.icon ? <span className="mr-1">{c.icon}</span> : null}
+                                {c.nameEnglish}
+                              </>
                             )}
                           </td>
                           <td className="px-3 py-2 text-ink-muted">
@@ -522,7 +525,7 @@ export default function AdminSentencesPage() {
           <option value="">Category...</option>
           {activeCategories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.nameEnglish}
+              {c.icon ? `${c.icon} ` : ""}{c.nameEnglish}
             </option>
           ))}
         </select>
@@ -631,7 +634,7 @@ export default function AdminSentencesPage() {
               <option value="">Move to category...</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nameEnglish}
+                  {c.icon ? `${c.icon} ` : ""}{c.nameEnglish}
                 </option>
               ))}
             </select>
@@ -673,7 +676,7 @@ export default function AdminSentencesPage() {
           <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.nameEnglish}
+              {c.icon ? `${c.icon} ` : ""}{c.nameEnglish}
             </option>
           ))}
         </select>
@@ -779,7 +782,7 @@ export default function AdminSentencesPage() {
                             >
                               {categories.map((c) => (
                                 <option key={c.id} value={c.id}>
-                                  {c.nameEnglish}
+                                  {c.icon ? `${c.icon} ` : ""}{c.nameEnglish}
                                 </option>
                               ))}
                             </select>

@@ -477,7 +477,15 @@ export type SentenceItem = {
 export type SentencesResponse = { items: SentenceItem[]; limit: number; offset: number; total: number };
 
 /** A category tile on the Translate page: how many sentences it has and how many of them this user already translated. */
-export type SentenceCategoryTile = { id: string; slug: string; name: string; sortOrder: number; sentenceCount: number; translatedCount: number };
+export type SentenceCategoryTile = {
+  id: string;
+  slug: string;
+  name: string;
+  icon: string | null;
+  sortOrder: number;
+  sentenceCount: number;
+  translatedCount: number;
+};
 export type SentenceCategoriesResponse = { items: SentenceCategoryTile[] };
 export type CategorySentencesResponse = { category: SentenceCategoryRef; items: SentenceItem[]; total: number; limit: number; offset: number };
 
@@ -1106,6 +1114,7 @@ export type AdminSentenceCategory = {
   id: string;
   slug: string;
   nameEnglish: string;
+  icon: string | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -1860,9 +1869,9 @@ export const api = {
 
     getSentenceCategories: () =>
       apiClient.get<{ items: AdminSentenceCategory[] }>("/api/v1/admin/sentence-categories").then((r) => r.data.items),
-    createSentenceCategory: (data: { nameEnglish: string; sortOrder?: number }) =>
+    createSentenceCategory: (data: { nameEnglish: string; sortOrder?: number; icon?: string }) =>
       apiClient.post<AdminSentenceCategory>("/api/v1/admin/sentence-categories", data).then((r) => r.data),
-    updateSentenceCategory: (id: string, data: { nameEnglish?: string; sortOrder?: number; isActive?: boolean }) =>
+    updateSentenceCategory: (id: string, data: { nameEnglish?: string; sortOrder?: number; isActive?: boolean; icon?: string }) =>
       apiClient.put<AdminSentenceCategory>(`/api/v1/admin/sentence-categories/${id}`, data).then((r) => r.data),
     deleteSentenceCategory: (id: string) => apiClient.delete(`/api/v1/admin/sentence-categories/${id}`).then((r) => r.data),
 

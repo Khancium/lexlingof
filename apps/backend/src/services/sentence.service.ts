@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { db } from "../db/index.js";
 import { sentenceCategories, sentences } from "../db/schema.js";
+import { guessCategoryIcon } from "./category-icons.service.js";
 import { HttpError } from "../utils/http-error.js";
 
 /**
@@ -61,7 +62,7 @@ export async function findSentenceCategoryByName(name: string) {
  * Creates a category named `name` unless one with that name (any case) already exists, in which case
  * that one is returned -- the same silent-duplicate convention every add path in this app uses.
  */
-export async function createSentenceCategory(name: string, sortOrder?: number) {
+export async function createSentenceCategory(name: string, sortOrder?: number, icon?: string) {
   const trimmed = name.trim();
   if (!trimmed) throw new HttpError(400, "VALIDATION_ERROR", "A category needs a name");
 
@@ -75,7 +76,10 @@ export async function createSentenceCategory(name: string, sortOrder?: number) {
   }
 
   const slug = await uniqueSentenceCategorySlug(slugifyCategoryName(trimmed));
-  const [category] = await db.insert(sentenceCategories).values({ slug, nameEnglish: trimmed, sortOrder: order }).returning();
+  const [category] = await db
+    .insert(sentenceCategories)
+    .values({ slug, nameEnglish: trimmed, sortOrder: order, icon: icon ?? guessCategoryIcon(trimmed) })
+    .returning();
   return { category: category!, created: true };
 }
 

@@ -330,6 +330,13 @@
       "when": 1796481588229,
       "tag": "0046_mighty_dormammu",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796842029637,
+      "tag": "0047_mean_khan",
+      "breakpoints": true
     }
   ]
 }
