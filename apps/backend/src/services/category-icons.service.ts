@@ -50,6 +50,19 @@ const EXACT_ICON_BY_NAME: Record<string, string> = {
   health: "🏥",
   objects: "📦",
   people: "🧑",
+  poultry: "🐔",
+  dairy: "🥛",
+  "common diseases": "🤒",
+  diseases: "🤒",
+  shapes: "🔺",
+  structure: "🏗️",
+  spices: "🌶️",
+  "verb infinitives": "🏃",
+  verbs: "🏃",
+  toiletries: "🧴",
+  "bedroom necessities": "🛏️",
+  "fashion accessories": "👜",
+  concepts: "💡",
 };
 
 /** Checked in order against the lowercased name -- first keyword match wins. */
@@ -103,6 +116,21 @@ const KEYWORD_ICONS: [string, string][] = [
   ["health", "🏥"],
   ["action", "🏃"],
   ["people", "🧑"],
+  ["poultry", "🐔"],
+  ["chicken", "🐔"],
+  ["dairy", "🥛"],
+  ["milk", "🥛"],
+  ["disease", "🤒"],
+  ["illness", "🤒"],
+  ["shape", "🔺"],
+  ["structure", "🏗️"],
+  ["building", "🏗️"],
+  ["spice", "🌶️"],
+  ["verb", "🏃"],
+  ["toiletr", "🧴"],
+  ["bedroom", "🛏️"],
+  ["accessor", "👜"],
+  ["fashion", "👗"],
 ];
 
 export function guessCategoryIcon(nameEnglish: string): string {

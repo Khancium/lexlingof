@@ -130,7 +130,6 @@ export default function ProfilePage() {
 
   const level = stats?.level ?? user.level;
   const totalContributions = stats?.totalContributions ?? user.totalContributions;
-  const verified = stats?.verifiedContributions ?? user.verifiedContributions;
   const nextLevel = NEXT_LEVEL[level];
   const nextThreshold = nextLevel ? levelThresholds[nextLevel] : null;
 
@@ -259,9 +258,8 @@ export default function ProfilePage() {
       {avatarError ? <p className="text-sm text-red-600">{avatarError}</p> : null}
       {loadError ? <p className="text-sm text-red-600">{loadError}</p> : null}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <StatCard label="Total" value={stats?.totalContributions ?? user.totalContributions} />
-        <StatCard label="Verified" value={verified} />
         <StatCard label="Points" value={stats?.totalPoints ?? user.totalPoints} emoji="⚡" />
         <StatCard
           label="Streak"
