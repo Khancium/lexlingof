@@ -16,12 +16,12 @@ const MODULES = [
   },
   {
     title: "Translate Sentences",
-    color: "border-emerald-500",
+    color: "border-secondary",
     description: "Translate and record sentences in your language, topic by topic.",
   },
   {
     title: "Describe Scenes",
-    color: "border-amber-500",
+    color: "border-gem",
     description: "Describe what you see in an image, in your own words.",
   },
 ];
