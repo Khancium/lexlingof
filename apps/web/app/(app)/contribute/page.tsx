@@ -3,28 +3,28 @@ import Link from "next/link";
 const CARDS: { href: string; color: string; icon: string; title: string; description: string }[] = [
   {
     href: "/contribute/concept",
-    color: "border-l-brand",
+    color: "bg-brand",
     icon: "🎙️",
     title: "Record Words",
     description: "Record individual words in your language",
   },
   {
     href: "/contribute/audio",
-    color: "border-l-accent",
+    color: "bg-accent",
     icon: "☁️",
     title: "Upload Audio",
     description: "Share existing recordings of conversations and stories",
   },
   {
     href: "/contribute/translate",
-    color: "border-l-emerald-600",
+    color: "bg-secondary",
     icon: "🌐",
     title: "Translate Sentences",
     description: "Translate and record sentences, topic by topic",
   },
   {
     href: "/contribute/scene",
-    color: "border-l-amber-600",
+    color: "bg-gem",
     icon: "🖼️",
     title: "Describe a Scene",
     description: "Describe what you see in an image",
@@ -41,14 +41,14 @@ export default function ContributePage() {
           <Link
             key={card.href}
             href={card.href}
-            className={`card-duo flex items-center gap-4 rounded-2xl border-l-4 bg-surface p-5 shadow-sm transition hover:shadow-md ${card.color}`}
+            className={`card-duo flex items-center gap-4 rounded-2xl p-5 text-ink-inverted shadow-sm transition hover:brightness-105 ${card.color}`}
           >
             <span className="text-3xl">{card.icon}</span>
             <div className="flex-1">
-              <div className="font-bold text-ink">{card.title}</div>
-              <div className="mt-0.5 text-sm text-ink-muted">{card.description}</div>
+              <div className="font-bold">{card.title}</div>
+              <div className="mt-0.5 text-sm text-ink-inverted/90">{card.description}</div>
             </div>
-            <span className="text-xl text-ink-muted">›</span>
+            <span className="text-xl text-ink-inverted/80">›</span>
           </Link>
         ))}
       </div>

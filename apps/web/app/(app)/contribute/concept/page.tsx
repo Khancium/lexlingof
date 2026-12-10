@@ -13,6 +13,7 @@ import {
   type RecordedSynonyms,
 } from "@/lib/api";
 import { useContributorLanguage } from "@/lib/useContributorLanguage";
+import { tileAccentBg } from "@/lib/tile-accent";
 import { useAuthStore } from "@/lib/store";
 import { seededShuffle } from "@/lib/shuffle";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
@@ -319,21 +320,24 @@ function ConceptPageInner() {
             <p className="text-ink-muted">No categories found.</p>
           ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {filteredCategories.map((c) => {
+            {filteredCategories.map((c, i) => {
               const pct = c.conceptCount > 0 ? Math.min(100, Math.round((c.contributedCount / c.conceptCount) * 100)) : 0;
+              const accent = tileAccentBg(i);
               return (
                 <button
                   key={c.id}
                   onClick={() => openCategory(c)}
                   className="card-duo flex flex-col items-center gap-2 rounded-2xl bg-surface p-6 text-center shadow-sm transition hover:shadow-md"
                 >
-                  <span className="text-4xl">{c.icon ?? "📦"}</span>
+                  <span className={`flex h-14 w-14 items-center justify-center rounded-full text-3xl text-ink-inverted ${accent}`}>
+                    {c.icon ?? "📦"}
+                  </span>
                   <span className="font-semibold text-ink">{c.nameEnglish}</span>
                   <span className="text-xs text-ink-muted">
                     {c.contributedCount} / {c.conceptCount} objects
                   </span>
                   <div className="progress-duo-track h-1.5 w-full">
-                    <div className="progress-duo-fill bg-brand" style={{ width: `${pct}%` }} />
+                    <div className={`progress-duo-fill ${accent}`} style={{ width: `${pct}%` }} />
                   </div>
                 </button>
               );
