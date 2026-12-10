@@ -1,17 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/store";
 import { api, getErrorMessage, type StreakStatus, type UserStatsResponse } from "@/lib/api";
 import { LEVEL_COLOR, NEXT_LEVEL, useLevelThresholds } from "@/lib/level";
 import { SuggestionBox } from "@/components/suggestion-box";
+import { MicIcon, SceneIcon, TranslateIcon, UploadCloudIcon } from "@/components/contribute-icons";
 
-const QUICK_ACTIONS = [
+const QUICK_ACTIONS: {
+  href: string;
+  title: string;
+  icon: ComponentType<{ className?: string }>;
+  color: string;
+  description: string;
+  detail: string;
+}[] = [
   {
     href: "/contribute/concept",
     title: "Record a Word",
-    icon: "🎙️",
+    icon: MicIcon,
     color: "bg-brand",
     description: "Pick an everyday object from a category and say its name in your language.",
     detail: "Up to 3 different words per object, up to 10 seconds each. Add spelling and pronunciation if you know them.",
@@ -19,7 +28,7 @@ const QUICK_ACTIONS = [
   {
     href: "/contribute/audio",
     title: "Upload Audio",
-    icon: "📁",
+    icon: UploadCloudIcon,
     color: "bg-accent",
     description: "Share a recording you already have — a conversation, a story, a song.",
     detail: "Any length. You can add a written transcription and an English translation for extra points.",
@@ -27,7 +36,7 @@ const QUICK_ACTIONS = [
   {
     href: "/contribute/translate",
     title: "Translate",
-    icon: "🌐",
+    icon: TranslateIcon,
     color: "bg-secondary",
     description: "Read a sentence in English, Urdu or Persian and say it aloud in your language.",
     detail: "Sentences are grouped by topic (greetings, work, agriculture...) and worked through in order, so you can track your progress. Up to 60 seconds each.",
@@ -35,7 +44,7 @@ const QUICK_ACTIONS = [
   {
     href: "/contribute/scene",
     title: "Describe a Scene",
-    icon: "🖼️",
+    icon: SceneIcon,
     color: "bg-gem",
     description: "Look at a picture and describe out loud what is happening in it.",
     detail: "Speak as long as you like — longer, richer descriptions earn more points.",
@@ -94,7 +103,7 @@ export default function DashboardPage() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Total Contributions" value={stats?.totalContributions ?? 0} />
         <StatCard label="Points" value={stats?.totalPoints ?? user?.totalPoints ?? 0} emoji="⚡" />
         <StatCard
@@ -116,9 +125,7 @@ export default function DashboardPage() {
               className={`card-duo animate-fade-in-up flex flex-col gap-1 rounded-2xl p-6 text-ink shadow-sm transition hover:brightness-105 ${action.color}`}
             >
               <span className="flex items-center gap-2 font-semibold">
-                <span aria-hidden className="text-xl">
-                  {action.icon}
-                </span>
+                <action.icon className="h-6 w-6 shrink-0" />
                 {action.title}
               </span>
               <span className="text-sm text-ink/80">{action.description}</span>

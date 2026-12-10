@@ -42,12 +42,25 @@
   --color-ink-inverted: #ffffff;
 
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background-color: var(--color-surface-muted);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+/* Chunky, "poppin'" display face for headings and brand/title moments --
+   bolder and rounder than the Nunito body copy so key text pops. */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /*
