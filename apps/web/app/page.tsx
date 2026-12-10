@@ -70,10 +70,14 @@ export default async function LandingPage() {
       </section>
 
       <section className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-16 sm:grid-cols-2 sm:px-6 sm:py-24 lg:grid-cols-4">
-        {MODULES.map((m) => (
-          <div key={m.title} className={`card-duo rounded-2xl p-6 text-ink-inverted shadow-sm ${m.color}`}>
+        {MODULES.map((m, i) => (
+          <div
+            key={m.title}
+            style={{ animationDelay: `${i * 60}ms` }}
+            className={`card-duo animate-fade-in-up rounded-2xl p-6 text-ink shadow-sm ${m.color}`}
+          >
             <h3 className="text-lg font-bold">{m.title}</h3>
-            <p className="mt-2 text-sm text-ink-inverted/90">{m.description}</p>
+            <p className="mt-2 text-sm text-ink/80">{m.description}</p>
           </div>
         ))}
       </section>

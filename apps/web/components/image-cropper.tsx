@@ -179,6 +179,11 @@ export function ImageCropper({
   const [isApplying, setIsApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dragRef = useRef<{ mode: "move" | "resize"; handle?: HandleId; startX: number; startY: number; startBox: CropBox } | null>(null);
+  // The box computed the first time the image loads -- cached so "Reset" can
+  // restore exactly that starting box even if `displaySize` has since
+  // drifted (e.g. the window was resized while the dialog was open), rather
+  // than recomputing from whatever the current display size happens to be.
+  const initialBoxRef = useRef<CropBox | null>(null);
 
   const centerBox = useCallback(
     (display: { width: number; height: number }) => {
@@ -186,8 +191,7 @@ export function ImageCropper({
         // Free mode: start at 80% of the displayed image, centered -- no ratio to aim for.
         const width = display.width * 0.8;
         const height = display.height * 0.8;
-        setBox({ x: (display.width - width) / 2, y: (display.height - height) / 2, width, height });
-        return;
+        return { x: (display.width - width) / 2, y: (display.height - height) / 2, width, height };
       }
       // The largest crop box of the target aspect ratio that fits inside the
       // displayed image -- the equivalent of the server's own "cover" auto-crop,
@@ -198,7 +202,7 @@ export function ImageCropper({
         height = display.height;
         width = height * aspectRatio;
       }
-      setBox({ x: (display.width - width) / 2, y: (display.height - height) / 2, width, height });
+      return { x: (display.width - width) / 2, y: (display.height - height) / 2, width, height };
     },
     [aspectRatio],
   );
@@ -210,7 +214,17 @@ export function ImageCropper({
     setNaturalSize(natural);
     const display = { width: img.clientWidth, height: img.clientHeight };
     setDisplaySize(display);
-    centerBox(display);
+    const initial = centerBox(display);
+    initialBoxRef.current = initial;
+    setBox(initial);
+  }
+
+  function handleReset() {
+    if (initialBoxRef.current) {
+      setBox(initialBoxRef.current);
+    } else if (displaySize) {
+      setBox(centerBox(displaySize));
+    }
   }
 
   function startDrag(e: React.PointerEvent, mode: "move" | "resize", handle?: HandleId) {
@@ -407,11 +421,7 @@ export function ImageCropper({
         {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
 
         <div className="mt-4 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => displaySize && centerBox(displaySize)}
-            className="text-sm font-semibold text-brand hover:underline"
-          >
+          <button type="button" onClick={handleReset} className="text-sm font-semibold text-brand hover:underline">
             Reset
           </button>
           <div className="flex flex-wrap items-center justify-end gap-2">

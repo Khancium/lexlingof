@@ -504,6 +504,7 @@ export default function ProfilePage() {
           outputWidth={512}
           outputHeight={512}
           title="Crop profile picture"
+          allowWholeImage
           onCancel={() => {
             URL.revokeObjectURL(avatarCropUrl);
             setAvatarCropUrl(null);
