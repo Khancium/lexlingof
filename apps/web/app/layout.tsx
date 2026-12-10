@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import { Baloo_2, Nunito } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/providers";
 
@@ -12,6 +12,14 @@ const nunito = Nunito({
   variable: "--font-nunito",
 });
 
+// Baloo 2 is a chunky, rounded "poppy" display face used for headings/titles
+// so the bold branding moments read even bolder than Nunito's body weight.
+const baloo = Baloo_2({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-baloo",
+});
+
 export const metadata: Metadata = {
   title: "Lexlingo",
   description: "Lexlingo web app",
@@ -21,7 +29,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={nunito.variable}>
+    <html lang="en" className={`${nunito.variable} ${baloo.variable}`}>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>
