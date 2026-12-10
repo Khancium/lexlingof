@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, getErrorMessage, type SentenceCategoryTile, type SentenceItem, type SentenceLanguage } from "@/lib/api";
 import { useContributorLanguage } from "@/lib/useContributorLanguage";
+import { tileAccentBg } from "@/lib/tile-accent";
 import { useAuthStore } from "@/lib/store";
 import { Pagination } from "@/components/admin-pagination";
 import AudioRecorder from "@/components/audio-recorder";
@@ -396,22 +397,25 @@ function TranslatePageInner() {
           <p className="text-ink-muted">No sentences are available yet -- please check back soon.</p>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-            {categories.map((c) => {
+            {categories.map((c, i) => {
               const pct = c.sentenceCount > 0 ? Math.min(100, Math.round((c.translatedCount / c.sentenceCount) * 100)) : 0;
               const done = c.sentenceCount > 0 && c.translatedCount >= c.sentenceCount;
+              const accent = tileAccentBg(i);
               return (
                 <button
                   key={c.id}
                   onClick={() => openCategory(c)}
                   className="card-duo flex flex-col items-center gap-2 rounded-2xl bg-surface p-5 text-center shadow-sm transition hover:shadow-md"
                 >
-                  <span className="text-3xl">{done ? "✅" : (c.icon ?? "💬")}</span>
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-full text-2xl text-ink-inverted ${done ? "bg-accent" : accent}`}>
+                    {done ? "✅" : (c.icon ?? "💬")}
+                  </span>
                   <span className="font-semibold text-ink">{c.name}</span>
                   <span className="text-xs text-ink-muted">
                     {c.translatedCount} / {c.sentenceCount} translated
                   </span>
                   <div className="progress-duo-track h-1.5 w-full">
-                    <div className="progress-duo-fill bg-brand" style={{ width: `${pct}%` }} />
+                    <div className={`progress-duo-fill ${accent}`} style={{ width: `${pct}%` }} />
                   </div>
                 </button>
               );

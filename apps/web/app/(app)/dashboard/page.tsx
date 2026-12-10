@@ -12,7 +12,7 @@ const QUICK_ACTIONS = [
     href: "/contribute/concept",
     title: "Record a Word",
     icon: "🎙️",
-    color: "border-brand",
+    color: "bg-brand",
     description: "Pick an everyday object from a category and say its name in your language.",
     detail: "Up to 3 different words per object, up to 10 seconds each. Add spelling and pronunciation if you know them.",
   },
@@ -20,7 +20,7 @@ const QUICK_ACTIONS = [
     href: "/contribute/audio",
     title: "Upload Audio",
     icon: "📁",
-    color: "border-accent",
+    color: "bg-accent",
     description: "Share a recording you already have — a conversation, a story, a song.",
     detail: "Any length. You can add a written transcription and an English translation for extra points.",
   },
@@ -28,7 +28,7 @@ const QUICK_ACTIONS = [
     href: "/contribute/translate",
     title: "Translate",
     icon: "🌐",
-    color: "border-secondary",
+    color: "bg-secondary",
     description: "Read a sentence in English, Urdu or Persian and say it aloud in your language.",
     detail: "Sentences are grouped by topic (greetings, work, agriculture...) and worked through in order, so you can track your progress. Up to 60 seconds each.",
   },
@@ -36,7 +36,7 @@ const QUICK_ACTIONS = [
     href: "/contribute/scene",
     title: "Describe a Scene",
     icon: "🖼️",
-    color: "border-gem",
+    color: "bg-gem",
     description: "Look at a picture and describe out loud what is happening in it.",
     detail: "Speak as long as you like — longer, richer descriptions earn more points.",
   },
@@ -112,16 +112,16 @@ export default function DashboardPage() {
             <Link
               key={action.href}
               href={action.href}
-              className={`card-duo flex flex-col gap-1 rounded-2xl border-l-4 bg-surface p-6 shadow-sm transition hover:bg-surface-card ${action.color}`}
+              className={`card-duo flex flex-col gap-1 rounded-2xl p-6 text-ink-inverted shadow-sm transition hover:brightness-105 ${action.color}`}
             >
-              <span className="flex items-center gap-2 font-semibold text-ink">
+              <span className="flex items-center gap-2 font-semibold">
                 <span aria-hidden className="text-xl">
                   {action.icon}
                 </span>
                 {action.title}
               </span>
-              <span className="text-sm text-ink-muted">{action.description}</span>
-              <span className="text-xs text-ink-muted/80">{action.detail}</span>
+              <span className="text-sm text-ink-inverted/90">{action.description}</span>
+              <span className="text-xs text-ink-inverted/75">{action.detail}</span>
             </Link>
           ))}
         </div>
