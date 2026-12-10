@@ -37,18 +37,19 @@ export default function ContributePage() {
       <h1 className="text-2xl font-bold text-ink">Contribute</h1>
 
       <div className="space-y-4">
-        {CARDS.map((card) => (
+        {CARDS.map((card, i) => (
           <Link
             key={card.href}
             href={card.href}
-            className={`card-duo flex items-center gap-4 rounded-2xl p-5 text-ink-inverted shadow-sm transition hover:brightness-105 ${card.color}`}
+            style={{ animationDelay: `${i * 60}ms` }}
+            className={`card-duo animate-fade-in-up flex items-center gap-4 rounded-2xl p-5 text-ink shadow-sm transition hover:brightness-105 ${card.color}`}
           >
             <span className="text-3xl">{card.icon}</span>
             <div className="flex-1">
               <div className="font-bold">{card.title}</div>
-              <div className="mt-0.5 text-sm text-ink-inverted/90">{card.description}</div>
+              <div className="mt-0.5 text-sm text-ink/80">{card.description}</div>
             </div>
-            <span className="text-xl text-ink-inverted/80">›</span>
+            <span className="text-xl text-ink/70">›</span>
           </Link>
         ))}
       </div>

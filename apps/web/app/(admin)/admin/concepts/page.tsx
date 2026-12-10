@@ -43,6 +43,8 @@ export default function AdminConceptsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [createdFrom, setCreatedFrom] = useState("");
   const [createdTo, setCreatedTo] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState("");
@@ -98,6 +100,7 @@ export default function AdminConceptsPage() {
         api.concepts.getAll({
           limit,
           offset,
+          search: debouncedSearch || undefined,
           createdFrom: createdFromIso,
           createdTo: createdToIso,
           categoryId: filterCategoryId || undefined,
@@ -127,9 +130,17 @@ export default function AdminConceptsPage() {
   }, []);
 
   useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setOffset(0);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offset, limit, createdFrom, createdTo, filterCategoryId, filterHasImage, onlyMine]);
+  }, [offset, limit, debouncedSearch, createdFrom, createdTo, filterCategoryId, filterHasImage, onlyMine]);
 
   function handleLimitChange(newLimit: number) {
     setLimit(newLimit);
@@ -558,6 +569,12 @@ export default function AdminConceptsPage() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search label..."
+          className="min-w-[12rem] rounded-lg bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-gray-400 ring-1 ring-border"
+        />
         {isVolunteer ? (
           <label className="flex items-center gap-2 text-sm text-ink-muted">
             <input
@@ -620,10 +637,11 @@ export default function AdminConceptsPage() {
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
         </label>
-        {createdFrom || createdTo || filterCategoryId || filterHasImage ? (
+        {search || createdFrom || createdTo || filterCategoryId || filterHasImage ? (
           <button
             type="button"
             onClick={() => {
+              setSearch("");
               setCreatedFrom("");
               setCreatedTo("");
               setFilterCategoryId("");

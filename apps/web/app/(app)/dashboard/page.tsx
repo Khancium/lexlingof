@@ -108,11 +108,12 @@ export default function DashboardPage() {
       <div>
         <h2 className="mb-4 text-xl font-bold text-ink">Contribute</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK_ACTIONS.map((action) => (
+          {QUICK_ACTIONS.map((action, i) => (
             <Link
               key={action.href}
               href={action.href}
-              className={`card-duo flex flex-col gap-1 rounded-2xl p-6 text-ink-inverted shadow-sm transition hover:brightness-105 ${action.color}`}
+              style={{ animationDelay: `${i * 60}ms` }}
+              className={`card-duo animate-fade-in-up flex flex-col gap-1 rounded-2xl p-6 text-ink shadow-sm transition hover:brightness-105 ${action.color}`}
             >
               <span className="flex items-center gap-2 font-semibold">
                 <span aria-hidden className="text-xl">
@@ -120,8 +121,8 @@ export default function DashboardPage() {
                 </span>
                 {action.title}
               </span>
-              <span className="text-sm text-ink-inverted/90">{action.description}</span>
-              <span className="text-xs text-ink-inverted/75">{action.detail}</span>
+              <span className="text-sm text-ink/80">{action.description}</span>
+              <span className="text-xs text-ink/70">{action.detail}</span>
             </Link>
           ))}
         </div>
