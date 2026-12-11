@@ -228,7 +228,7 @@ export default function AdminVolunteersPage() {
                       <button
                         onClick={() => handleRevoke(v)}
                         disabled={busyAction === `revoke-${v.id}`}
-                        className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+                        className="text-xs font-semibold text-danger-dark hover:underline disabled:opacity-50"
                       >
                         {busyAction === `revoke-${v.id}` ? "Revoking..." : "Revoke volunteer"}
                       </button>
@@ -303,14 +303,14 @@ function VolunteerActivityPanel({
                       <button
                         onClick={() => onGroupApproveAll(g.key, ids)}
                         disabled={busyAction === `group-approve-${g.key}`}
-                        className="text-xs font-semibold text-emerald-600 hover:underline disabled:opacity-50"
+                        className="text-xs font-semibold text-accent-dark hover:underline disabled:opacity-50"
                       >
                         Approve all
                       </button>
                       <button
                         onClick={() => onGroupRejectAll(g.key, ids)}
                         disabled={busyAction === `group-reject-${g.key}`}
-                        className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+                        className="text-xs font-semibold text-danger-dark hover:underline disabled:opacity-50"
                       >
                         Reject all
                       </button>
@@ -330,14 +330,14 @@ function VolunteerActivityPanel({
                           <button
                             onClick={() => onApprove(item.id)}
                             disabled={busyAction === `approve-${item.id}`}
-                            className="text-xs font-semibold text-emerald-600 hover:underline disabled:opacity-50"
+                            className="text-xs font-semibold text-accent-dark hover:underline disabled:opacity-50"
                           >
                             Approve
                           </button>
                           <button
                             onClick={() => onReject(item.id)}
                             disabled={busyAction === `reject-${item.id}`}
-                            className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+                            className="text-xs font-semibold text-danger-dark hover:underline disabled:opacity-50"
                           >
                             Reject
                           </button>

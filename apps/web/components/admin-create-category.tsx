@@ -125,7 +125,7 @@ export function AdminCreateCategory({
                     <button
                       onClick={() => handleDelete(c)}
                       disabled={deletingId === c.id}
-                      className="font-semibold text-red-600 hover:underline disabled:opacity-50"
+                      className="font-semibold text-danger-dark hover:underline disabled:opacity-50"
                       title="Delete category"
                     >
                       {deletingId === c.id ? "..." : "✕"}

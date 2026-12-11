@@ -121,7 +121,7 @@ export default function ForumPostPage() {
                   type="button"
                   onClick={handleDeletePost}
                   disabled={isDeletingPost}
-                  className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+                  className="text-xs font-semibold text-danger-dark hover:underline disabled:opacity-50"
                 >
                   {isDeletingPost ? "Deleting..." : "Delete"}
                 </button>

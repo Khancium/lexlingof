@@ -48,7 +48,7 @@ export function AdminPermanentDeleteButton({
       onClick={handleClick}
       disabled={isDeleting}
       title="Erase from the database and delete the image from storage"
-      className={className ?? "text-xs font-semibold text-red-700 underline hover:text-red-800 disabled:opacity-50"}
+      className={className ?? "text-xs font-semibold text-danger-dark underline hover:brightness-90 disabled:opacity-50"}
     >
       {isDeleting ? "Erasing..." : "Delete Permanently"}
     </button>

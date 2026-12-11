@@ -480,7 +480,7 @@ export default function ProfilePage() {
           <button
             onClick={() => setConfirmingDelete(true)}
             disabled={isDeleting}
-            className="btn-duo bg-red-600 px-5 py-2.5 font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+            className="btn-duo btn-duo-danger bg-danger px-5 py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
           >
             {isDeleting ? "Deleting..." : "Delete Account"}
           </button>

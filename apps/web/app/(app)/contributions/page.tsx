@@ -259,10 +259,10 @@ function ContributionsPageInner() {
             ← Back to Contributions
           </button>
 
-          <div className="card-duo rounded-2xl border border-red-200 bg-red-50 p-4">
-            <h2 className="mb-3 text-lg font-bold text-red-700">⚠ Failed Submissions</h2>
+          <div className="card-duo rounded-2xl border border-danger/30 bg-danger-light p-4">
+            <h2 className="mb-3 text-lg font-bold text-danger-dark">⚠ Failed Submissions</h2>
             {failedItems.length === 0 ? (
-              <p className="text-sm text-red-700">No failed submissions -- you're all caught up.</p>
+              <p className="text-sm text-danger-dark">No failed submissions -- you're all caught up.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {failedItems.map((p) => {
@@ -273,27 +273,16 @@ function ContributionsPageInner() {
                       key={p.id}
                       ref={isHighlighted ? highlightRef : undefined}
                       className={`flex flex-col items-center gap-2 rounded-2xl bg-surface p-4 text-center shadow-sm ${
-                        isHighlighted ? "ring-2 ring-red-400" : ""
+                        isHighlighted ? "ring-2 ring-danger" : ""
                       }`}
                     >
-                      <p className="text-xs font-semibold uppercase tracking-wide text-red-600">{MODULE_LABEL[p.moduleType]}</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-danger-dark">{MODULE_LABEL[p.moduleType]}</p>
                       <p className="truncate text-sm font-medium text-ink" title={p.target?.label ?? undefined}>
                         {p.target?.label ?? "(no additional detail)"}
                         {p.target?.synonymIndex ? ` (synonym ${p.target.synonymIndex})` : ""}
                       </p>
-                      {p.errorMessage ? (
-                        <details className="w-full text-left">
-                          <summary className="cursor-pointer text-[11px] font-medium text-red-600 hover:underline">Why did this fail?</summary>
-                          <p className="mt-1 max-h-24 overflow-y-auto break-words rounded-lg bg-red-100 p-2 text-[10px] text-red-800">
-                            {p.errorMessage}
-                          </p>
-                        </details>
-                      ) : null}
                       {href ? (
-                        <Link
-                          href={href}
-                          className="btn-duo w-full bg-red-600 px-3 py-1.5 text-center text-xs font-semibold text-white hover:bg-red-500"
-                        >
+                        <Link href={href} className="btn-duo btn-duo-danger w-full bg-danger px-3 py-1.5 text-center text-xs font-semibold text-white hover:brightness-105">
                           Submit Again
                         </Link>
                       ) : null}
@@ -321,12 +310,12 @@ function ContributionsPageInner() {
           {failedItems.length > 0 && (
             <button
               onClick={() => setShowingFailed(true)}
-              className="card-duo flex w-full items-center justify-between rounded-2xl border border-red-200 bg-red-50 p-4 text-left transition hover:shadow-md"
+              className="card-duo flex w-full items-center justify-between rounded-2xl border border-danger/30 bg-danger-light p-4 text-left transition hover:shadow-md"
             >
-              <span className="font-bold text-red-700">
+              <span className="font-bold text-danger-dark">
                 ⚠ {failedItems.length} Failed Submission{failedItems.length === 1 ? "" : "s"}
               </span>
-              <span className="text-red-700">→</span>
+              <span className="text-danger-dark">→</span>
             </button>
           )}
 
@@ -371,7 +360,7 @@ function ContributionsPageInner() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{MODULE_LABEL[item.moduleType]}</p>
                   <p className="truncate font-medium text-ink">{contributionTitle(item)}</p>
                   <p className="text-xs text-ink-muted">{new Date(item.submittedAt).toLocaleDateString()}</p>
-                  {playError?.id === item.id ? <p className="mt-1 text-xs text-red-600">{playError.message}</p> : null}
+                  {playError?.id === item.id ? <p className="mt-1 text-xs text-danger-dark">{playError.message}</p> : null}
                 </div>
 
                 <div className="flex flex-shrink-0 items-center gap-2">
@@ -394,7 +383,7 @@ function ContributionsPageInner() {
                       ) : null}
                     </>
                   ) : null}
-                  <span className="ml-2 text-sm font-semibold text-emerald-600">
+                  <span className="ml-2 text-sm font-semibold text-accent-dark">
                     {item.totalPoints != null ? `+${item.totalPoints}` : "--"}
                   </span>
                 </div>

@@ -28,6 +28,7 @@
   --color-gold-dark: #e0ac00;
   --color-danger: #ff4b4b; /* hearts / errors */
   --color-danger-dark: #e63e3e;
+  --color-danger-light: #ffe3e3;
 
   --color-gem: #ff5ba8; /* pink/magenta -- small decorative badges */
   --color-gem-dark: #e63d8a;
@@ -102,6 +103,12 @@ h4 {
 }
 .btn-duo-danger {
   --btn-duo-shadow: var(--color-danger-dark);
+}
+.btn-duo-accent {
+  --btn-duo-shadow: var(--color-accent-dark);
+}
+.btn-duo-gold {
+  --btn-duo-shadow: var(--color-gold-dark);
 }
 
 /* Rounded, gently-lifted card with a resting "floor" shadow plus a soft

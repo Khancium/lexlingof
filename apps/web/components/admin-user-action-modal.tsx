@@ -106,7 +106,7 @@ export function AdminUserActionModal({
           <button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="btn-duo flex-1 bg-amber-500 py-2.5 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-50"
+            className="btn-duo btn-duo-gold flex-1 bg-gold py-2.5 text-sm font-semibold text-ink hover:brightness-105 disabled:opacity-50"
           >
             {isSubmitting ? "Applying..." : "Apply"}
           </button>

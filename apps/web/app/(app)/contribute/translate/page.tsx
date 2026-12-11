@@ -440,7 +440,7 @@ function TranslatePageInner() {
         <button
           onClick={continueInCategory}
           disabled={loadingSentence || !languageId}
-          className="btn-duo w-full bg-emerald-600 py-3 font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+          className="btn-duo btn-duo-accent w-full bg-accent py-3 font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
         >
           {loadingSentence ? "Loading..." : "▶ Continue with the next sentence"}
         </button>
@@ -552,7 +552,7 @@ function TranslatePageInner() {
               onSubmit={handleSubmit}
               submitDisabled={!canSubmit}
               isSubmitting={isSubmitting}
-              submitClassName="bg-emerald-600 text-white hover:bg-emerald-500"
+              submitClassName="btn-duo-accent bg-accent text-white hover:brightness-105"
             />
           </div>
 

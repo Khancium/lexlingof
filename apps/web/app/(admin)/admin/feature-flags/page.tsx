@@ -65,7 +65,7 @@ export default function FeatureFlagsPage() {
                 <button
                   onClick={() => toggle(flag)}
                   disabled={togglingKey === flag.flagKey}
-                  className={`relative h-7 w-12 rounded-full transition ${flag.isEnabled ? "bg-emerald-600" : "bg-gray-300"}`}
+                  className={`relative h-7 w-12 rounded-full transition ${flag.isEnabled ? "bg-accent" : "bg-border"}`}
                   aria-label={`Toggle ${flag.flagKey}`}
                 >
                   <span
