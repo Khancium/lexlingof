@@ -4,8 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { api, getErrorMessage, type ContributionListItem, type ModuleType, type PendingSubmissionItem } from "@/lib/api";
-import { Pagination } from "@/components/admin-pagination";
+import { api, fetchAllPages, getErrorMessage, type ContributionListItem, type ModuleType, type PendingSubmissionItem } from "@/lib/api";
 
 /** Where "Submit Again" should send the user to re-record this exact item, or null if there's no specific object to jump back to. */
 function submitAgainHref(item: PendingSubmissionItem): string | null {
@@ -40,7 +39,7 @@ const FILTERS: { label: string; value: ModuleType | undefined }[] = [
   { label: "Scene", value: "SCENE" },
 ];
 
-const DEFAULT_PAGE_SIZE = 20;
+const MAX_LIMIT = 1000;
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -91,9 +90,6 @@ function ContributionsPageInner() {
 
   const [filter, setFilter] = useState<ModuleType | undefined>(undefined);
   const [items, setItems] = useState<ContributionListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
 
   // A single shared, hidden <audio> element -- only one item can play at a
@@ -122,19 +118,10 @@ function ContributionsPageInner() {
 
   const load = useCallback(() => {
     setLoading(true);
-    api.users
-      .getContributions({ limit, offset, moduleType: filter })
-      .then((res) => {
-        setItems(res.items);
-        setTotal(res.total);
-      })
+    fetchAllPages((p) => api.users.getContributions({ ...p, moduleType: filter }), MAX_LIMIT)
+      .then((items) => setItems(items))
       .finally(() => setLoading(false));
-  }, [filter, offset, limit]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
+  }, [filter]);
 
   const loadPending = useCallback(() => {
     api.buffer.getMine().then(setPending).catch(() => {});
@@ -170,7 +157,6 @@ function ContributionsPageInner() {
 
   function changeFilter(value: ModuleType | undefined) {
     setFilter(value);
-    setOffset(0);
     audioRef.current?.pause();
     setPlayingId(null);
     setLoadedId(null);
@@ -431,7 +417,6 @@ function ContributionsPageInner() {
         </div>
       )}
 
-          {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
         </>
       )}
     </div>

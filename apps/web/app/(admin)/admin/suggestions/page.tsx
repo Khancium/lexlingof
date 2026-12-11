@@ -2,18 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { api, getErrorMessage, type AdminSuggestion } from "@/lib/api";
-import { Pagination } from "@/components/admin-pagination";
+import { api, fetchAllPages, getErrorMessage, type AdminSuggestion } from "@/lib/api";
 
-const DEFAULT_PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
 
 type Filter = "" | "true" | "false";
 
 export default function AdminSuggestionsPage() {
   const [items, setItems] = useState<AdminSuggestion[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [filter, setFilter] = useState<Filter>("false");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,20 +18,11 @@ export default function AdminSuggestionsPage() {
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    api.admin
-      .getSuggestions({ isReviewed: filter === "" ? undefined : filter === "true", limit, offset })
-      .then((res) => {
-        setItems(res.items);
-        setTotal(res.total);
-      })
+    fetchAllPages((p) => api.admin.getSuggestions({ ...p, isReviewed: filter === "" ? undefined : filter === "true" }), MAX_LIMIT)
+      .then((items) => setItems(items))
       .catch((err) => setError(getErrorMessage(err, "Failed to load suggestions")))
       .finally(() => setLoading(false));
-  }, [filter, offset, limit]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
+  }, [filter]);
 
   useEffect(() => {
     load();
@@ -67,10 +54,7 @@ export default function AdminSuggestionsPage() {
         ).map((opt) => (
           <button
             key={opt.value}
-            onClick={() => {
-              setFilter(opt.value);
-              setOffset(0);
-            }}
+            onClick={() => setFilter(opt.value)}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${
               filter === opt.value ? "bg-brand text-ink-inverted" : "bg-surface-card text-ink-muted hover:bg-border"
             }`}
@@ -128,7 +112,6 @@ export default function AdminSuggestionsPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
     </div>
   );
 }

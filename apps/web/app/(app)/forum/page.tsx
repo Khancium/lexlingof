@@ -4,13 +4,12 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { api, getErrorMessage, type ForumPost } from "@/lib/api";
+import { api, fetchAllPages, getErrorMessage, type ForumPost } from "@/lib/api";
 import { ForumPostComposer, type ForumAnchor } from "@/components/forum-post-composer";
 import { ForumReactionBar } from "@/components/forum-reaction-bar";
 import { ForumPollView } from "@/components/forum-poll";
-import { Pagination } from "@/components/admin-pagination";
 
-const PAGE_SIZE = 20;
+const MAX_LIMIT = 100;
 
 export default function ForumPage() {
   return (
@@ -27,8 +26,6 @@ function ForumPageInner() {
 
   const [anchor, setAnchor] = useState<ForumAnchor | undefined>(undefined);
   const [posts, setPosts] = useState<ForumPost[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,20 +53,15 @@ function ForumPageInner() {
   function load() {
     setLoading(true);
     setError(null);
-    api.forum
-      .getPosts({ limit: PAGE_SIZE, offset })
-      .then((res) => {
-        setPosts(res.items);
-        setTotal(res.total);
-      })
+    fetchAllPages((p) => api.forum.getPosts(p), MAX_LIMIT)
+      .then((items) => setPosts(items))
       .catch((err) => setError(getErrorMessage(err, "Failed to load the forum")))
       .finally(() => setLoading(false));
   }
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offset]);
+  }, []);
 
   async function handleReact(postId: string, reactionType: Parameters<typeof api.forum.setPostReaction>[1]) {
     try {
@@ -96,7 +88,7 @@ function ForumPageInner() {
         An open space for every contributor -- ask questions, discuss objects and sentences from the corpus, or just chat.
       </p>
 
-      <ForumPostComposer anchor={anchor} onPosted={() => (offset === 0 ? load() : setOffset(0))} />
+      <ForumPostComposer anchor={anchor} onPosted={load} />
 
       {error ? <p className="text-red-600">{error}</p> : null}
 
@@ -178,7 +170,6 @@ function ForumPageInner() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={PAGE_SIZE} total={total} onChange={setOffset} showPageNumbers />}
     </div>
   );
 }

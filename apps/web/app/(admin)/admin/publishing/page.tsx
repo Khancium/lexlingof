@@ -6,6 +6,7 @@ import {
   CONCEPT_GRAMMATICAL_GENDER_OPTIONS,
   CONCEPT_GRAMMATICAL_NUMBER_OPTIONS,
   CONCEPT_PART_OF_SPEECH_OPTIONS,
+  fetchAllPages,
   type AdminUserOption,
   type RecordingGrammar,
   type ContributionStatusValue,
@@ -20,11 +21,10 @@ import {
   type PublishingSentenceItem,
 } from "@/lib/api";
 import { EDUCATION_LEVEL_OPTIONS, GENDER_OPTIONS } from "@/lib/demographics-constants";
-import { Pagination } from "@/components/admin-pagination";
 import { AdminMultiSelect as MultiSelect } from "@/components/admin-multi-select";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
-const PAGE_SIZE = 20;
+const MAX_LIMIT = 100;
 
 type Tab = "words" | "sentences";
 
@@ -449,11 +449,9 @@ function readInitialFilters(): Filters {
 export default function AdminPublishingPage() {
   const [tab, setTab] = useState<Tab>(() => readUrlParam("tab", "words") as Tab);
   const [filters, setFilters] = useState<Filters>(readInitialFilters);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
 
   const [conceptItems, setConceptItems] = useState<PublishingConceptItem[]>([]);
   const [sentenceItems, setSentenceItems] = useState<PublishingSentenceItem[]>([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -474,7 +472,7 @@ export default function AdminPublishingPage() {
 
   const load = useCallback(() => {
     setLoading(true);
-    const params: PublishingQueryParams = {
+    const baseParams: Omit<PublishingQueryParams, "limit" | "offset"> = {
       search: filters.search.trim() || undefined,
       status: filters.status.length ? filters.status : undefined,
       userId: filters.userId || undefined,
@@ -489,18 +487,18 @@ export default function AdminPublishingPage() {
       gender: filters.gender.length ? filters.gender : undefined,
       educationLevel: filters.educationLevel.length ? filters.educationLevel : undefined,
       profession: filters.profession.trim() || undefined,
-      limit: PAGE_SIZE,
-      offset,
     };
-    const request = tab === "words" ? api.publishing.getConcepts(params) : api.publishing.getSentences(params);
+    const request =
+      tab === "words"
+        ? fetchAllPages((p) => api.publishing.getConcepts({ ...baseParams, ...p }), MAX_LIMIT)
+        : fetchAllPages((p) => api.publishing.getSentences({ ...baseParams, ...p }), MAX_LIMIT);
     request
-      .then((res) => {
-        if (tab === "words") setConceptItems(res.items as PublishingConceptItem[]);
-        else setSentenceItems(res.items as PublishingSentenceItem[]);
-        setTotal(res.total);
+      .then((items) => {
+        if (tab === "words") setConceptItems(items as PublishingConceptItem[]);
+        else setSentenceItems(items as PublishingSentenceItem[]);
       })
       .finally(() => setLoading(false));
-  }, [tab, filters, offset]);
+  }, [tab, filters]);
 
   // Debounced the same way the Contributions page debounces its own text/demographic filters.
   useEffect(() => {
@@ -510,7 +508,6 @@ export default function AdminPublishingPage() {
 
   useUrlStateSync({
     tab,
-    offset,
     search: filters.search,
     status: filters.status.join(","),
     userId: filters.userId,
@@ -564,7 +561,6 @@ export default function AdminPublishingPage() {
   const availableDialects = dedupeById(languages.filter((l) => filters.languageId.includes(l.id)).map((l) => l.dialects));
 
   function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
-    setOffset(0);
     setFilters((prev) => {
       const next = { ...prev, [key]: value };
       if (key === "languageId") next.dialectId = [];
@@ -580,12 +576,10 @@ export default function AdminPublishingPage() {
 
   function clearFilters() {
     setFilters(EMPTY_FILTERS);
-    setOffset(0);
   }
 
   function switchTab(next: Tab) {
     setTab(next);
-    setOffset(0);
     setExpandedId(null);
     setSelectedRecordingIds(new Set());
   }
@@ -919,7 +913,6 @@ export default function AdminPublishingPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={PAGE_SIZE} total={total} onChange={setOffset} />}
     </div>
   );
 }

@@ -4,19 +4,18 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { api, getErrorMessage, type Scene } from "@/lib/api";
+import { api, fetchAllPages, getErrorMessage, type Scene } from "@/lib/api";
 import { useContributorLanguage } from "@/lib/useContributorLanguage";
 import { useAuthStore } from "@/lib/store";
 import { seededShuffle } from "@/lib/shuffle";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
-import { Pagination } from "@/components/admin-pagination";
 import AudioRecorder from "@/components/audio-recorder";
 import { SuggestBetterImageButton } from "@/components/suggest-better-image-button";
 
 type Recording = { file: File; durationMs: number; checksum: string };
 type Step = "list" | "record";
 
-const LIST_PAGE_SIZE = 24;
+const MAX_LIMIT = 1000;
 
 export default function ScenePage() {
   return (
@@ -39,9 +38,6 @@ function ScenePageInner() {
   const [step, setStep] = useState<Step>("list");
 
   const [scenes, setScenes] = useState<Scene[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", LIST_PAGE_SIZE));
   const [loadingScenes, setLoadingScenes] = useState(true);
   const [scenesError, setScenesError] = useState<string | null>(null);
   const [search, setSearch] = useState(() => readUrlParam("search", ""));
@@ -70,20 +66,16 @@ function ScenePageInner() {
   // link) lands back on the same spot -- only meaningful on the list step.
   useUrlStateSync({
     search: step === "list" ? debouncedSearch : undefined,
-    offset: step === "list" ? offset : undefined,
-    limit: step === "list" ? limit : undefined,
   });
 
   function loadScenes() {
     const requestId = ++scenesRequestId.current;
     setLoadingScenes(true);
     setScenesError(null);
-    api.scenes
-      .getAll({ search: debouncedSearch.trim() || undefined, limit, offset })
-      .then((res) => {
+    fetchAllPages((p) => api.scenes.getAll({ ...p, search: debouncedSearch.trim() || undefined }), MAX_LIMIT)
+      .then((items) => {
         if (requestId !== scenesRequestId.current) return;
-        setScenes(userId ? seededShuffle(res.items, userId) : res.items);
-        setTotal(res.total);
+        setScenes(userId ? seededShuffle(items, userId) : items);
       })
       .catch((err) => {
         if (requestId === scenesRequestId.current) setScenesError(getErrorMessage(err, "Failed to load scenes"));
@@ -97,10 +89,10 @@ function ScenePageInner() {
     if (step !== "list") return;
     loadScenes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, limit, offset, debouncedSearch, userId]);
+  }, [step, debouncedSearch, userId]);
 
   // Re-query as the user types, rather than filtering the already-fetched
-  // page client-side, since a search can match scenes outside the current page.
+  // list client-side, since a search can match scenes not yet fetched.
   useEffect(() => {
     if (isFirstSearchRun.current) {
       isFirstSearchRun.current = false;
@@ -108,7 +100,6 @@ function ScenePageInner() {
     }
     const timeout = setTimeout(() => {
       setDebouncedSearch(search);
-      setOffset(0);
     }, 250);
     return () => clearTimeout(timeout);
   }, [search]);
@@ -259,18 +250,6 @@ function ScenePageInner() {
             ))}
           </div>
         )}
-
-        <Pagination
-          offset={offset}
-          limit={limit}
-          total={total}
-          onChange={setOffset}
-          onLimitChange={(n) => {
-            setLimit(n);
-            setOffset(0);
-          }}
-          showPageNumbers
-        />
       </div>
     );
   }

@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, getErrorMessage, type AdminSentence, type AdminSentenceCategory, type SentenceImportItem, type SentenceImportResult } from "@/lib/api";
+import { api, fetchAllPages, getErrorMessage, type AdminSentence, type AdminSentenceCategory, type SentenceImportItem, type SentenceImportResult } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { AdminBulkBar } from "@/components/admin-bulk-bar";
 import { AdminPermanentDeleteButton } from "@/components/admin-permanent-delete-button";
-import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
-const DEFAULT_PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
 
 const inputClass = "rounded-lg bg-surface-card px-3 py-2 text-ink placeholder:text-gray-400 ring-1 ring-border";
 
@@ -31,9 +30,6 @@ export default function AdminSentencesPage() {
 
   const [categories, setCategories] = useState<AdminSentenceCategory[]>([]);
   const [sentences, setSentences] = useState<AdminSentence[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", DEFAULT_PAGE_SIZE));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -86,12 +82,11 @@ export default function AdminSentencesPage() {
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search.trim());
-      setOffset(0);
     }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
-  useUrlStateSync({ offset, limit, categoryId: filterCategoryId, search: debouncedSearch, createdFrom, createdTo, mine: onlyMine });
+  useUrlStateSync({ categoryId: filterCategoryId, search: debouncedSearch, createdFrom, createdTo, mine: onlyMine });
 
   async function loadCategories() {
     try {
@@ -109,17 +104,19 @@ export default function AdminSentencesPage() {
       // An end date is inclusive of the whole day -- see the identical note on the concepts/scenes admin pages.
       const createdFromIso = createdFrom ? new Date(createdFrom).toISOString() : undefined;
       const createdToIso = createdTo ? new Date(`${createdTo}T23:59:59.999Z`).toISOString() : undefined;
-      const res = await api.admin.getSentences({
-        limit,
-        offset,
-        createdFrom: createdFromIso,
-        createdTo: createdToIso,
-        mine: isVolunteer && onlyMine ? true : undefined,
-        categoryId: filterCategoryId || undefined,
-        search: debouncedSearch || undefined,
-      });
-      setSentences(res.items);
-      setTotal(res.total);
+      const items = await fetchAllPages(
+        (p) =>
+          api.admin.getSentences({
+            ...p,
+            createdFrom: createdFromIso,
+            createdTo: createdToIso,
+            mine: isVolunteer && onlyMine ? true : undefined,
+            categoryId: filterCategoryId || undefined,
+            search: debouncedSearch || undefined,
+          }),
+        MAX_LIMIT,
+      );
+      setSentences(items);
     } catch (err) {
       setLoadError(getErrorMessage(err, "Failed to load sentences"));
     } finally {
@@ -134,15 +131,10 @@ export default function AdminSentencesPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offset, limit, createdFrom, createdTo, onlyMine, filterCategoryId, debouncedSearch]);
+  }, [createdFrom, createdTo, onlyMine, filterCategoryId, debouncedSearch]);
 
   function refreshAll() {
     return Promise.all([load({ silent: true }), loadCategories()]);
-  }
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
   }
 
   /* ------------------------------- add a sentence ------------------------------- */
@@ -669,7 +661,6 @@ export default function AdminSentencesPage() {
           value={filterCategoryId}
           onChange={(e) => {
             setFilterCategoryId(e.target.value);
-            setOffset(0);
           }}
           className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
         >
@@ -693,7 +684,6 @@ export default function AdminSentencesPage() {
               checked={onlyMine}
               onChange={(e) => {
                 setOnlyMine(e.target.checked);
-                setOffset(0);
               }}
             />
             Show only my additions
@@ -706,7 +696,6 @@ export default function AdminSentencesPage() {
             value={createdFrom}
             onChange={(e) => {
               setCreatedFrom(e.target.value);
-              setOffset(0);
             }}
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
@@ -716,7 +705,6 @@ export default function AdminSentencesPage() {
             value={createdTo}
             onChange={(e) => {
               setCreatedTo(e.target.value);
-              setOffset(0);
             }}
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
@@ -727,7 +715,6 @@ export default function AdminSentencesPage() {
             onClick={() => {
               setCreatedFrom("");
               setCreatedTo("");
-              setOffset(0);
             }}
             className="text-sm font-semibold text-brand hover:underline"
           >
@@ -906,7 +893,6 @@ export default function AdminSentencesPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
     </div>
   );
 }
