@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   api,
   downloadBlob,
-  fetchAllPages,
   getErrorMessage,
   type AdminUser,
   type AdminUsersQuery,
@@ -19,6 +18,7 @@ import {
 import { EDUCATION_LEVEL_OPTIONS, GENDER_OPTIONS } from "@/lib/demographics-constants";
 import { useAuthStore } from "@/lib/store";
 import { LEVEL_COLOR } from "@/lib/level";
+import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
 import { AdminMultiSelect } from "@/components/admin-multi-select";
 import { AdminUserActionModal } from "@/components/admin-user-action-modal";
@@ -26,7 +26,7 @@ import { AdminUserDetailsModal } from "@/components/admin-user-details-modal";
 import { AdminUserCredentialsModal } from "@/components/admin-user-credentials-modal";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
-const MAX_LIMIT = 1000;
+const DEFAULT_PAGE_SIZE = 1000;
 
 const ROLE_OPTIONS = ["contributor", "volunteer", "reviewer", "admin", "super_admin"] as const;
 const STATUS_OPTIONS: UserStatusFilter[] = ["active", "restricted", "suspended"];
@@ -178,6 +178,9 @@ export default function AdminUsersPage() {
   const currentUser = useAuthStore((s) => s.user);
   const [filters, setFilters] = useState<Filters>(readInitialFilters);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
+  const [limit, setLimit] = useState(() => readUrlParam("limit", DEFAULT_PAGE_SIZE));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -198,10 +201,13 @@ export default function AdminUsersPage() {
 
   function update<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setOffset(0);
   }
 
-  const query = useMemo<Omit<AdminUsersQuery, "limit" | "offset">>(
+  const query = useMemo<AdminUsersQuery>(
     () => ({
+      limit,
+      offset,
       search: trimOrUndefined(filters.search),
       role: filters.role,
       status: filters.status,
@@ -231,14 +237,18 @@ export default function AdminUsersPage() {
       joined_to: filters.joinedTo ? new Date(`${filters.joinedTo}T23:59:59.999Z`).toISOString() : undefined,
       sort: filters.sort,
     }),
-    [filters],
+    [filters, limit, offset],
   );
 
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    fetchAllPages((p) => api.admin.getUsers({ ...query, ...p }), MAX_LIMIT)
-      .then((items) => setUsers(items))
+    api.admin
+      .getUsers(query)
+      .then((res) => {
+        setUsers(res.items);
+        setTotal(res.total);
+      })
       .catch((err) => setError(getErrorMessage(err, "Failed to load users")))
       .finally(() => setLoading(false));
   }, [query]);
@@ -249,6 +259,8 @@ export default function AdminUsersPage() {
   }, [load]);
 
   useUrlStateSync({
+    offset,
+    limit,
     search: filters.search,
     role: filters.role.join(","),
     status: filters.status.join(","),
@@ -308,6 +320,11 @@ export default function AdminUsersPage() {
       setQuarters([]);
     }
   }, [filters.villageId]);
+
+  function handleLimitChange(newLimit: number) {
+    setLimit(newLimit);
+    setOffset(0);
+  }
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -523,6 +540,7 @@ export default function AdminUsersPage() {
             type="button"
             onClick={() => {
               setFilters((prev) => ({ ...EMPTY_FILTERS, search: prev.search, sort: prev.sort }));
+              setOffset(0);
             }}
             className="text-sm font-semibold text-brand hover:underline"
           >
@@ -747,7 +765,7 @@ export default function AdminUsersPage() {
             type="button"
             onClick={handleBulkRestrict}
             disabled={bulkBusy}
-            className="rounded-full bg-amber-600 px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-ink hover:opacity-90 disabled:opacity-50"
           >
             Restrict
           </button>
@@ -763,7 +781,7 @@ export default function AdminUsersPage() {
             type="button"
             onClick={() => handleBulkVolunteer(true)}
             disabled={bulkBusy}
-            className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             Make Volunteer
           </button>
@@ -779,7 +797,7 @@ export default function AdminUsersPage() {
             type="button"
             onClick={handleBulkBan}
             disabled={bulkBusy}
-            className="rounded-full bg-red-600 px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-full bg-danger px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             {bulkBusy ? "Working..." : "Ban (delete)"}
           </button>
@@ -900,7 +918,7 @@ export default function AdminUsersPage() {
                           <button
                             onClick={() => setActionUser(u)}
                             disabled={isBusy}
-                            className="rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-400 disabled:opacity-50"
+                            className="rounded-full bg-gold px-3 py-1 text-xs font-semibold text-ink hover:brightness-105 disabled:opacity-50"
                           >
                             Restrict / Cool-off
                           </button>
@@ -921,7 +939,7 @@ export default function AdminUsersPage() {
                             className={`rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-50 ${
                               u.role === "volunteer"
                                 ? "bg-surface-card text-ink hover:bg-border"
-                                : "bg-emerald-600 text-white hover:bg-emerald-500"
+                                : "bg-accent text-white hover:brightness-105"
                             }`}
                           >
                             {u.role === "volunteer" ? "Revoke volunteer" : "Make volunteer"}
@@ -931,7 +949,7 @@ export default function AdminUsersPage() {
                           <button
                             onClick={() => handleBan(u)}
                             disabled={isBusy}
-                            className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+                            className="rounded-full bg-danger px-3 py-1 text-xs font-semibold text-white hover:brightness-105 disabled:opacity-50"
                           >
                             Ban (delete)
                           </button>
@@ -951,6 +969,8 @@ export default function AdminUsersPage() {
           </table>
         </div>
       )}
+
+      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
 
       {actionUser ? (
         <AdminUserActionModal user={actionUser} onClose={() => setActionUser(null)} onDone={load} />

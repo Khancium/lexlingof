@@ -64,7 +64,7 @@ export function ConfirmDialog({
           <button
             onClick={onConfirm}
             className={`btn-duo flex-1 py-2.5 text-sm font-semibold text-white ${
-              danger ? "bg-red-600 hover:bg-red-500" : "bg-brand text-ink-inverted hover:bg-brand-dark"
+              danger ? "btn-duo-danger bg-danger hover:brightness-105" : "bg-brand text-ink-inverted hover:bg-brand-dark"
             }`}
           >
             {confirmLabel}

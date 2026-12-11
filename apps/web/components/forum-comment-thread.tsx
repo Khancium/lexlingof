@@ -99,7 +99,7 @@ export function ForumCommentThread({
               type="button"
               onClick={handleDelete}
               disabled={isDeleting}
-              className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+              className="text-xs font-semibold text-danger-dark hover:underline disabled:opacity-50"
             >
               {isDeleting ? "Deleting..." : "Delete"}
             </button>

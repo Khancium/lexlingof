@@ -12,7 +12,7 @@ function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (
       onClick={onChange}
       disabled={disabled}
       aria-pressed={checked}
-      className={`relative h-7 w-12 flex-shrink-0 rounded-full transition disabled:opacity-50 ${checked ? "bg-emerald-600" : "bg-gray-300"}`}
+      className={`relative h-7 w-12 flex-shrink-0 rounded-full transition disabled:opacity-50 ${checked ? "bg-accent" : "bg-border"}`}
     >
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
     </button>

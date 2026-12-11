@@ -368,14 +368,14 @@ function ReviewCard({
         <button
           onClick={() => submitDecision("valid")}
           disabled={pendingDecision !== null}
-          className="btn-duo flex-1 bg-emerald-600 py-2.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="btn-duo btn-duo-accent flex-1 bg-accent py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
         >
           {pendingDecision === "valid" ? "✓ Sending..." : "✓ Correct"}
         </button>
         <button
           onClick={() => submitDecision("invalid")}
           disabled={pendingDecision !== null}
-          className="btn-duo btn-duo-danger flex-1 bg-red-600 py-2.5 font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+          className="btn-duo btn-duo-danger flex-1 bg-danger py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
         >
           {pendingDecision === "invalid" ? "✕ Sending..." : "✕ Incorrect"}
         </button>

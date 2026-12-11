@@ -72,7 +72,7 @@ export function AdminBulkBar({
       <button
         onClick={handleDelete}
         disabled={isDeleting || isErasing}
-        className="btn-duo btn-duo-danger bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+        className="btn-duo btn-duo-danger bg-danger px-4 py-2 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-50"
       >
         {isDeleting ? "Deleting..." : "Delete Selected"}
       </button>
@@ -81,7 +81,7 @@ export function AdminBulkBar({
           onClick={handlePermanentDelete}
           disabled={isDeleting || isErasing}
           title="Erase from the database and delete images from storage"
-          className="btn-duo bg-red-900 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+          className="btn-duo btn-duo-danger bg-danger-dark px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
         >
           {isErasing ? "Erasing..." : "Delete Permanently"}
         </button>

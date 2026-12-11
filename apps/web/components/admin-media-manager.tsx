@@ -129,7 +129,7 @@ export function AdminMediaManager({
                 <button
                   onClick={() => handleDelete(m.id)}
                   disabled={deletingId === m.id}
-                  className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-red-600 disabled:opacity-50"
+                  className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-danger disabled:opacity-50"
                 >
                   {deletingId === m.id ? "..." : "Remove"}
                 </button>

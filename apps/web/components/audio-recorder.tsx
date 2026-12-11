@@ -312,7 +312,7 @@ export default function AudioRecorder({
         <div className="text-4xl font-bold tabular-nums text-ink">{formatElapsed(durationMs)}</div>
         {micMeter}
         <div className="flex gap-3">
-          <button onClick={resumeRecording} className="btn-duo bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-500">
+          <button onClick={resumeRecording} className="btn-duo btn-duo-accent bg-accent px-5 py-3 font-semibold text-white hover:brightness-105">
             Resume
           </button>
           <button onClick={stopRecording} className="btn-duo bg-brand px-5 py-3 font-semibold text-ink-inverted hover:bg-brand-dark">

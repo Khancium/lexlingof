@@ -207,7 +207,7 @@ function ScenePageInner() {
         <button
           onClick={() => loadDifferentScene().then(() => setStep("record"))}
           disabled={loadingScene}
-          className="btn-duo w-full bg-emerald-600 py-3 font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+          className="btn-duo btn-duo-accent w-full bg-accent py-3 font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
         >
           🎲 Pick a Random Scene
         </button>
@@ -299,7 +299,7 @@ function ScenePageInner() {
               onSubmit={handleSubmit}
               submitDisabled={!canSubmit}
               isSubmitting={isSubmitting}
-              submitClassName="bg-amber-600 text-white hover:bg-amber-500"
+              submitClassName="btn-duo-gold bg-gold text-ink hover:brightness-105"
             />
           </div>
 

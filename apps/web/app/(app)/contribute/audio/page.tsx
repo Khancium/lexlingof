@@ -315,7 +315,7 @@ export default function AudioUploadPage() {
                 setPhoto(null);
                 if (photoInputRef.current) photoInputRef.current.value = "";
               }}
-              className="text-xs font-semibold text-red-600 hover:underline"
+              className="text-xs font-semibold text-danger-dark hover:underline"
             >
               Remove
             </button>

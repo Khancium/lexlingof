@@ -172,7 +172,7 @@ export default function NotificationBell() {
                               e.stopPropagation();
                               handleView(item);
                             }}
-                            className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-red-500"
+                            className="rounded-full bg-danger px-3 py-1 text-[11px] font-semibold text-white hover:brightness-105"
                           >
                             View
                           </button>

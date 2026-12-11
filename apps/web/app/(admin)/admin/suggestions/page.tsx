@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { api, fetchAllPages, getErrorMessage, type AdminSuggestion } from "@/lib/api";
+import { api, getErrorMessage, type AdminSuggestion } from "@/lib/api";
+import { Pagination } from "@/components/admin-pagination";
 
-const MAX_LIMIT = 1000;
+const DEFAULT_PAGE_SIZE = 1000;
 
 type Filter = "" | "true" | "false";
 
 export default function AdminSuggestionsPage() {
   const [items, setItems] = useState<AdminSuggestion[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [filter, setFilter] = useState<Filter>("false");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,11 +22,20 @@ export default function AdminSuggestionsPage() {
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    fetchAllPages((p) => api.admin.getSuggestions({ ...p, isReviewed: filter === "" ? undefined : filter === "true" }), MAX_LIMIT)
-      .then((items) => setItems(items))
+    api.admin
+      .getSuggestions({ isReviewed: filter === "" ? undefined : filter === "true", limit, offset })
+      .then((res) => {
+        setItems(res.items);
+        setTotal(res.total);
+      })
       .catch((err) => setError(getErrorMessage(err, "Failed to load suggestions")))
       .finally(() => setLoading(false));
-  }, [filter]);
+  }, [filter, offset, limit]);
+
+  function handleLimitChange(newLimit: number) {
+    setLimit(newLimit);
+    setOffset(0);
+  }
 
   useEffect(() => {
     load();
@@ -54,7 +67,10 @@ export default function AdminSuggestionsPage() {
         ).map((opt) => (
           <button
             key={opt.value}
-            onClick={() => setFilter(opt.value)}
+            onClick={() => {
+              setFilter(opt.value);
+              setOffset(0);
+            }}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${
               filter === opt.value ? "bg-brand text-ink-inverted" : "bg-surface-card text-ink-muted hover:bg-border"
             }`}
@@ -102,7 +118,7 @@ export default function AdminSuggestionsPage() {
                 className={`btn-duo flex-shrink-0 px-4 py-2 text-xs font-semibold disabled:opacity-50 ${
                   item.isReviewed
                     ? "btn-duo-secondary bg-surface-card text-ink hover:bg-border"
-                    : "bg-emerald-600 text-white hover:bg-emerald-500"
+                    : "btn-duo-accent bg-accent text-white hover:brightness-105"
                 }`}
               >
                 {item.isReviewed ? "Mark Unreviewed" : "Mark Reviewed"}
@@ -112,6 +128,7 @@ export default function AdminSuggestionsPage() {
         </div>
       )}
 
+      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
     </div>
   );
 }

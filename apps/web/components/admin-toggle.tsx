@@ -17,7 +17,7 @@ export function AdminToggle({
       type="button"
       onClick={onChange}
       disabled={disabled}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${checked ? "bg-emerald-600" : "bg-gray-300"}`}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${checked ? "bg-accent" : "bg-border"}`}
       aria-label={label}
       aria-pressed={checked}
     >
