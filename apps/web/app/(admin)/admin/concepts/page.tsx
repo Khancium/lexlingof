@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { api, getErrorMessage, type Category, type ConceptListItem, type OpenverseImageResult, type WikimediaImageResult } from "@/lib/api";
+import { api, fetchAllPages, getErrorMessage, type Category, type ConceptListItem, type OpenverseImageResult, type WikimediaImageResult } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { AdminBulkUpload } from "@/components/admin-bulk-upload";
 import { AdminBulkImageUrlUpload } from "@/components/admin-bulk-image-url-upload";
@@ -10,7 +10,6 @@ import { AdminBulkConceptTextCreate } from "@/components/admin-bulk-concept-text
 import { AdminMediaManager } from "@/components/admin-media-manager";
 import { AdminBulkBar } from "@/components/admin-bulk-bar";
 import { AdminPermanentDeleteButton } from "@/components/admin-permanent-delete-button";
-import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
 import { AdminCreateCategory } from "@/components/admin-create-category";
 
@@ -26,7 +25,7 @@ const AdminWikimediaPicker = dynamic(() => import("@/components/admin-wikimedia-
   ssr: false,
 });
 
-const DEFAULT_PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
 
 export default function AdminConceptsPage() {
   const user = useAuthStore((s) => s.user);
@@ -37,9 +36,6 @@ export default function AdminConceptsPage() {
   // Unpaginated, used only to resolve labels typed into the bulk-by-URL
   // textarea -- the table above only ever holds one page at a time.
   const [allConcepts, setAllConcepts] = useState<ConceptListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
-  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -95,25 +91,27 @@ export default function AdminConceptsPage() {
       // "today" should still match something added at 11pm today.
       const createdFromIso = createdFrom ? new Date(createdFrom).toISOString() : undefined;
       const createdToIso = createdTo ? new Date(`${createdTo}T23:59:59.999Z`).toISOString() : undefined;
-      const [cats, res] = await Promise.all([
+      const [cats, items] = await Promise.all([
         api.categories.getAll(),
-        api.concepts.getAll({
-          limit,
-          offset,
-          search: debouncedSearch || undefined,
-          createdFrom: createdFromIso,
-          createdTo: createdToIso,
-          categoryId: filterCategoryId || undefined,
-          hasImage: filterHasImage || undefined,
-          mine: isVolunteer && onlyMine ? true : undefined,
-          // Volunteers don't hold concepts.manage, so this is silently
-          // ignored for them server-side and they only ever see active rows.
-          includeHidden: true,
-        }),
+        fetchAllPages(
+          (p) =>
+            api.concepts.getAll({
+              ...p,
+              search: debouncedSearch || undefined,
+              createdFrom: createdFromIso,
+              createdTo: createdToIso,
+              categoryId: filterCategoryId || undefined,
+              hasImage: filterHasImage || undefined,
+              mine: isVolunteer && onlyMine ? true : undefined,
+              // Volunteers don't hold concepts.manage, so this is silently
+              // ignored for them server-side and they only ever see active rows.
+              includeHidden: true,
+            }),
+          MAX_LIMIT,
+        ),
       ]);
       setCategories(cats);
-      setConcepts(res.items);
-      setTotal(res.total);
+      setConcepts(items);
     } catch (err) {
       setLoadError(getErrorMessage(err, "Failed to load concepts"));
     } finally {
@@ -132,7 +130,6 @@ export default function AdminConceptsPage() {
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search.trim());
-      setOffset(0);
     }, 300);
     return () => clearTimeout(t);
   }, [search]);
@@ -140,12 +137,7 @@ export default function AdminConceptsPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offset, limit, debouncedSearch, createdFrom, createdTo, filterCategoryId, filterHasImage, onlyMine]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
+  }, [debouncedSearch, createdFrom, createdTo, filterCategoryId, filterHasImage, onlyMine]);
 
   // A picked file is framed client-side (16:9, matching the server's own
   // target) before it ever reaches uploadConceptMedia: either the whole
@@ -582,7 +574,6 @@ export default function AdminConceptsPage() {
               checked={onlyMine}
               onChange={(e) => {
                 setOnlyMine(e.target.checked);
-                setOffset(0);
               }}
             />
             Show only my additions
@@ -592,7 +583,6 @@ export default function AdminConceptsPage() {
           value={filterCategoryId}
           onChange={(e) => {
             setFilterCategoryId(e.target.value);
-            setOffset(0);
           }}
           className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
         >
@@ -607,7 +597,6 @@ export default function AdminConceptsPage() {
           value={filterHasImage}
           onChange={(e) => {
             setFilterHasImage(e.target.value as "" | "yes" | "no");
-            setOffset(0);
           }}
           className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
         >
@@ -622,7 +611,6 @@ export default function AdminConceptsPage() {
             value={createdFrom}
             onChange={(e) => {
               setCreatedFrom(e.target.value);
-              setOffset(0);
             }}
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
@@ -632,7 +620,6 @@ export default function AdminConceptsPage() {
             value={createdTo}
             onChange={(e) => {
               setCreatedTo(e.target.value);
-              setOffset(0);
             }}
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
@@ -646,7 +633,6 @@ export default function AdminConceptsPage() {
               setCreatedTo("");
               setFilterCategoryId("");
               setFilterHasImage("");
-              setOffset(0);
             }}
             className="text-sm font-semibold text-brand hover:underline"
           >
@@ -913,7 +899,6 @@ export default function AdminConceptsPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
 
       {openverseConceptId ? (
         <AdminOpenversePicker

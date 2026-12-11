@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
+  fetchAllPages,
   getErrorMessage,
   type AdminContributionListItem,
   type AdminUserOption,
@@ -16,7 +17,6 @@ import {
   type NamedOption,
 } from "@/lib/api";
 import { EDUCATION_LEVEL_OPTIONS, GENDER_OPTIONS } from "@/lib/demographics-constants";
-import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
 import { AdminMultiSelect as MultiSelect } from "@/components/admin-multi-select";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
@@ -62,7 +62,7 @@ const STATUS_COLOR: Record<string, string> = {
   rejected: "bg-red-600",
 };
 
-const DEFAULT_PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
 
 const selectClass = "rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border";
 const inputClass = "rounded-lg bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-gray-400 ring-1 ring-border";
@@ -131,9 +131,6 @@ function readInitialFilters(): Filters {
 export default function AdminContributionsPage() {
   const [filters, setFilters] = useState<Filters>(readInitialFilters);
   const [items, setItems] = useState<AdminContributionListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", DEFAULT_PAGE_SIZE));
   const [loading, setLoading] = useState(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -171,40 +168,37 @@ export default function AdminContributionsPage() {
     setLoading(true);
     setSelected(new Set());
     try {
-      const res = await api.admin.getContributions({
-        status: filters.status.length ? filters.status : undefined,
-        module_type: filters.moduleType.length ? filters.moduleType : undefined,
-        search: filters.search.trim() || undefined,
-        user_id: filters.userId || undefined,
-        language_id: filters.languageId.length ? filters.languageId : undefined,
-        dialect_id: filters.dialectId.length ? filters.dialectId : undefined,
-        tribe_id: filters.tribeId.length ? filters.tribeId : undefined,
-        sub_tribe_id: filters.subTribeId.length ? filters.subTribeId : undefined,
-        country: filters.country.trim() || undefined,
-        city: filters.city.trim() || undefined,
-        village_id: filters.villageId.length ? filters.villageId : undefined,
-        quarter_id: filters.quarterId.length ? filters.quarterId : undefined,
-        gender: filters.gender.length ? filters.gender : undefined,
-        education_level: filters.educationLevel.length ? filters.educationLevel : undefined,
-        profession: filters.profession.trim() || undefined,
-        limit,
-        offset,
-      });
-      setItems(res.items);
-      setTotal(res.total);
+      const items = await fetchAllPages(
+        (p) =>
+          api.admin.getContributions({
+            ...p,
+            status: filters.status.length ? filters.status : undefined,
+            module_type: filters.moduleType.length ? filters.moduleType : undefined,
+            search: filters.search.trim() || undefined,
+            user_id: filters.userId || undefined,
+            language_id: filters.languageId.length ? filters.languageId : undefined,
+            dialect_id: filters.dialectId.length ? filters.dialectId : undefined,
+            tribe_id: filters.tribeId.length ? filters.tribeId : undefined,
+            sub_tribe_id: filters.subTribeId.length ? filters.subTribeId : undefined,
+            country: filters.country.trim() || undefined,
+            city: filters.city.trim() || undefined,
+            village_id: filters.villageId.length ? filters.villageId : undefined,
+            quarter_id: filters.quarterId.length ? filters.quarterId : undefined,
+            gender: filters.gender.length ? filters.gender : undefined,
+            education_level: filters.educationLevel.length ? filters.educationLevel : undefined,
+            profession: filters.profession.trim() || undefined,
+          }),
+        MAX_LIMIT,
+      );
+      setItems(items);
     } finally {
       setLoading(false);
     }
-  }, [filters, offset, limit]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
+  }, [filters]);
 
   // Debounced so typing in the search/profession/country/city text filters
   // doesn't fire a full contribution query (with its demographics joins) on
-  // every keystroke -- a rapid run of filter/offset changes collapses into
+  // every keystroke -- a rapid run of filter changes collapses into
   // one request 300ms after things settle instead of one per change.
   useEffect(() => {
     const timer = setTimeout(load, 300);
@@ -212,8 +206,6 @@ export default function AdminContributionsPage() {
   }, [load]);
 
   useUrlStateSync({
-    offset,
-    limit,
     status: filters.status.join(","),
     moduleType: filters.moduleType.join(","),
     search: filters.search,
@@ -280,7 +272,6 @@ export default function AdminContributionsPage() {
   );
 
   function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
-    setOffset(0);
     setFilters((prev) => {
       const next = { ...prev, [key]: value };
       // Downstream selections become meaningless once their parent changes.
@@ -297,7 +288,6 @@ export default function AdminContributionsPage() {
 
   function clearFilters() {
     setFilters(EMPTY_FILTERS);
-    setOffset(0);
   }
 
   async function handleAction(id: string, newStatus: "verified" | "rejected") {
@@ -318,7 +308,6 @@ export default function AdminContributionsPage() {
     try {
       await api.admin.deleteContribution(item.contributionId);
       setItems((prev) => prev.filter((i) => i.contributionId !== item.contributionId));
-      setTotal((prev) => prev - 1);
     } catch (err) {
       alert(getErrorMessage(err, "Failed to delete contribution"));
     } finally {
@@ -384,7 +373,6 @@ export default function AdminContributionsPage() {
     try {
       await api.admin.bulkDeleteContributions(ids);
       setItems((prev) => prev.filter((i) => !selected.has(i.contributionId)));
-      setTotal((prev) => prev - ids.length);
       setSelected(new Set());
     } catch (err) {
       alert(getErrorMessage(err, "Bulk delete failed"));
@@ -917,7 +905,6 @@ export default function AdminContributionsPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
     </div>
   );
 }

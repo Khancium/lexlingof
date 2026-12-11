@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   api,
+  fetchAllPages,
   getErrorMessage,
   type Category,
   type ConceptListItem,
@@ -20,7 +21,6 @@ import { AdminBulkTextCreate } from "@/components/admin-bulk-text-create";
 import { AdminMediaManager } from "@/components/admin-media-manager";
 import { AdminBulkBar } from "@/components/admin-bulk-bar";
 import { AdminPermanentDeleteButton } from "@/components/admin-permanent-delete-button";
-import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
@@ -34,7 +34,7 @@ const AdminWikimediaPicker = dynamic(() => import("@/components/admin-wikimedia-
 });
 
 const DIFFICULTIES: SceneDifficulty[] = ["easy", "medium", "hard", "expert"];
-const DEFAULT_PAGE_SIZE = 20;
+const MAX_LIMIT = 1000;
 
 function toggleInSet(set: Set<string>, id: string): Set<string> {
   const next = new Set(set);
@@ -98,9 +98,6 @@ export default function AdminScenesPage() {
   const [concepts, setConcepts] = useState<ConceptListItem[]>([]);
   // Unpaginated, used only to resolve titles typed into the bulk-by-URL textarea.
   const [allScenes, setAllScenes] = useState<Scene[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", DEFAULT_PAGE_SIZE));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -154,14 +151,11 @@ export default function AdminScenesPage() {
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search.trim());
-      setOffset(0);
     }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
   useUrlStateSync({
-    offset,
-    limit,
     search: debouncedSearch,
     categoryId: filterCategoryId,
     hasImage: filterHasImage,
@@ -181,24 +175,26 @@ export default function AdminScenesPage() {
       // on the concepts admin page.
       const createdFromIso = createdFrom ? new Date(createdFrom).toISOString() : undefined;
       const createdToIso = createdTo ? new Date(`${createdTo}T23:59:59.999Z`).toISOString() : undefined;
-      const [sceneRes, cats] = await Promise.all([
-        api.scenes.getAll({
-          limit,
-          offset,
-          createdFrom: createdFromIso,
-          createdTo: createdToIso,
-          categoryId: filterCategoryId || undefined,
-          hasImage: filterHasImage || undefined,
-          mine: isVolunteer && onlyMine ? true : undefined,
-          search: debouncedSearch || undefined,
-          // Volunteers don't hold scenes.manage, so this is silently ignored
-          // for them server-side and they only ever see active rows.
-          includeHidden: true,
-        }),
+      const [items, cats] = await Promise.all([
+        fetchAllPages(
+          (p) =>
+            api.scenes.getAll({
+              ...p,
+              createdFrom: createdFromIso,
+              createdTo: createdToIso,
+              categoryId: filterCategoryId || undefined,
+              hasImage: filterHasImage || undefined,
+              mine: isVolunteer && onlyMine ? true : undefined,
+              search: debouncedSearch || undefined,
+              // Volunteers don't hold scenes.manage, so this is silently ignored
+              // for them server-side and they only ever see active rows.
+              includeHidden: true,
+            }),
+          MAX_LIMIT,
+        ),
         api.categories.getAll({ module: "scenes" }),
       ]);
-      setScenes(sceneRes.items);
-      setTotal(sceneRes.total);
+      setScenes(items);
       setCategories(cats);
     } catch (err) {
       setLoadError(getErrorMessage(err, "Failed to load scenes"));
@@ -219,12 +215,7 @@ export default function AdminScenesPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offset, limit, createdFrom, createdTo, filterCategoryId, filterHasImage, onlyMine, debouncedSearch]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
+  }, [createdFrom, createdTo, filterCategoryId, filterHasImage, onlyMine, debouncedSearch]);
 
   // A picked file is framed client-side (16:9, matching the server's own
   // target: the whole picture fitted inside, or a crop the admin chose) before
@@ -659,7 +650,6 @@ export default function AdminScenesPage() {
               checked={onlyMine}
               onChange={(e) => {
                 setOnlyMine(e.target.checked);
-                setOffset(0);
               }}
             />
             Show only my additions
@@ -669,7 +659,6 @@ export default function AdminScenesPage() {
           value={filterCategoryId}
           onChange={(e) => {
             setFilterCategoryId(e.target.value);
-            setOffset(0);
           }}
           className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
         >
@@ -684,7 +673,6 @@ export default function AdminScenesPage() {
           value={filterHasImage}
           onChange={(e) => {
             setFilterHasImage(e.target.value as "" | "yes" | "no");
-            setOffset(0);
           }}
           className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
         >
@@ -705,7 +693,6 @@ export default function AdminScenesPage() {
             value={createdFrom}
             onChange={(e) => {
               setCreatedFrom(e.target.value);
-              setOffset(0);
             }}
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
@@ -715,7 +702,6 @@ export default function AdminScenesPage() {
             value={createdTo}
             onChange={(e) => {
               setCreatedTo(e.target.value);
-              setOffset(0);
             }}
             className="rounded-lg bg-surface-card px-3 py-2 text-sm text-ink ring-1 ring-border"
           />
@@ -729,7 +715,6 @@ export default function AdminScenesPage() {
               setFilterCategoryId("");
               setFilterHasImage("");
               setSearch("");
-              setOffset(0);
             }}
             className="text-sm font-semibold text-brand hover:underline"
           >
@@ -1041,7 +1026,6 @@ export default function AdminScenesPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
 
       {openverseSceneId ? (
         <AdminOpenversePicker

@@ -1,17 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, getErrorMessage, type AuditLog } from "@/lib/api";
-import { Pagination } from "@/components/admin-pagination";
+import { api, fetchAllPages, getErrorMessage, type AuditLog } from "@/lib/api";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
-const DEFAULT_PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
 
 export default function AdminLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", DEFAULT_PAGE_SIZE));
   const [search, setSearch] = useState(() => readUrlParam("search", ""));
   const [action, setAction] = useState(() => readUrlParam("action", ""));
   const [resourceType, setResourceType] = useState(() => readUrlParam("resourceType", ""));
@@ -22,33 +18,27 @@ export default function AdminLogsPage() {
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    api.superadmin
-      .getAuditLogs({
-        limit,
-        offset,
-        search: search.trim() || undefined,
-        action: action.trim() || undefined,
-        resource_type: resourceType.trim() || undefined,
-      })
-      .then((res) => {
-        setLogs(res.items);
-        setTotal(res.total);
-      })
+    fetchAllPages(
+      (p) =>
+        api.superadmin.getAuditLogs({
+          ...p,
+          search: search.trim() || undefined,
+          action: action.trim() || undefined,
+          resource_type: resourceType.trim() || undefined,
+        }),
+      MAX_LIMIT,
+    )
+      .then((items) => setLogs(items))
       .catch((err) => setError(getErrorMessage(err, "Failed to load logs")))
       .finally(() => setLoading(false));
-  }, [offset, limit, search, action, resourceType]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
+  }, [search, action, resourceType]);
 
   useEffect(() => {
     const timeout = setTimeout(load, 250);
     return () => clearTimeout(timeout);
   }, [load]);
 
-  useUrlStateSync({ offset, limit, search, action, resourceType });
+  useUrlStateSync({ search, action, resourceType });
 
   return (
     <div className="space-y-6">
@@ -63,28 +53,19 @@ export default function AdminLogsPage() {
       <div className="flex flex-wrap gap-3">
         <input
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setOffset(0);
-          }}
+          onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by actor name or email..."
           className="w-64 rounded-lg bg-surface-card px-4 py-2.5 text-sm text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
         />
         <input
           value={action}
-          onChange={(e) => {
-            setAction(e.target.value);
-            setOffset(0);
-          }}
+          onChange={(e) => setAction(e.target.value)}
           placeholder="Filter by action (e.g. user_login)"
           className="w-56 rounded-lg bg-surface-card px-4 py-2.5 text-sm text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
         />
         <input
           value={resourceType}
-          onChange={(e) => {
-            setResourceType(e.target.value);
-            setOffset(0);
-          }}
+          onChange={(e) => setResourceType(e.target.value)}
           placeholder="Filter by resource type (e.g. contribution)"
           className="w-64 rounded-lg bg-surface-card px-4 py-2.5 text-sm text-ink placeholder:text-gray-400 ring-1 ring-border focus:ring-2 focus:ring-brand"
         />
@@ -153,7 +134,6 @@ export default function AdminLogsPage() {
         </div>
       )}
 
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
     </div>
   );
 }

@@ -873,6 +873,28 @@ function filenameFromResponse(headers: unknown, fallback: string) {
   return match?.[1] ?? fallback;
 }
 
+/**
+ * Repeatedly calls a limit/offset-paginated endpoint until every item has
+ * been fetched, concatenating the results -- used to show a whole list on
+ * one page (no Previous/Next) regardless of how many rows it has.
+ * `pageSize` should be the endpoint's own max `limit` so each round trip
+ * pulls as much as the backend allows.
+ */
+export async function fetchAllPages<T>(
+  fetchPage: (params: { limit: number; offset: number }) => Promise<{ items: T[]; total: number }>,
+  pageSize: number,
+): Promise<T[]> {
+  let offset = 0;
+  const all: T[] = [];
+  for (;;) {
+    const res = await fetchPage({ limit: pageSize, offset });
+    all.push(...res.items);
+    offset += res.items.length;
+    if (res.items.length === 0 || offset >= res.total) break;
+  }
+  return all;
+}
+
 /** Turns an API blob response into a browser download without leaking the object URL. */
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);

@@ -3,11 +3,10 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { api, getErrorMessage, type SentenceCategoryTile, type SentenceItem, type SentenceLanguage } from "@/lib/api";
+import { api, fetchAllPages, getErrorMessage, type SentenceCategoryTile, type SentenceItem, type SentenceLanguage } from "@/lib/api";
 import { useContributorLanguage } from "@/lib/useContributorLanguage";
 import { tileAccentBg } from "@/lib/tile-accent";
 import { useAuthStore } from "@/lib/store";
-import { Pagination } from "@/components/admin-pagination";
 import AudioRecorder from "@/components/audio-recorder";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
@@ -20,7 +19,7 @@ type ActiveCategory = { id: string; name: string };
 // The backend enforces no duration cap for Module 3, but the spec calls for
 // a soft ceiling here ("no 3-second limit, can go up to 60 seconds").
 const MAX_DURATION_MS = 60000;
-const LIST_PAGE_SIZE = 50;
+const MAX_LIMIT = 200;
 const PROMPT_LANGUAGE_KEY = "lexlingo.translate.promptLanguage";
 
 const emptyDraft: Draft = { transcription: "", romanization: "", ipa: "", recording: null };
@@ -96,9 +95,6 @@ function TranslatePageInner() {
     initialCategoryId ? { id: initialCategoryId, name: initialCategoryName } : null,
   );
   const [items, setItems] = useState<SentenceItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", LIST_PAGE_SIZE));
   const [search, setSearch] = useState(() => readUrlParam("search", ""));
   const [debouncedSearch, setDebouncedSearch] = useState(() => readUrlParam("search", ""));
   const [filter, setFilter] = useState<TranslatedFilter>(() => readUrlParam("filter", "") as TranslatedFilter);
@@ -151,7 +147,6 @@ function TranslatePageInner() {
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search.trim());
-      setOffset(0);
     }, 300);
     return () => clearTimeout(t);
   }, [search]);
@@ -159,8 +154,6 @@ function TranslatePageInner() {
   useUrlStateSync({
     categoryId: activeCategory?.id,
     categoryName: activeCategory?.name,
-    offset,
-    limit,
     search: debouncedSearch,
     filter,
   });
@@ -170,17 +163,18 @@ function TranslatePageInner() {
     let cancelled = false;
     setLoadingList(true);
     setListError(null);
-    api.contributions
-      .getCategorySentences(activeCategory.id, {
-        limit,
-        offset,
-        search: debouncedSearch || undefined,
-        filter: filter || undefined,
-      })
-      .then((res) => {
+    fetchAllPages(
+      (p) =>
+        api.contributions.getCategorySentences(activeCategory.id, {
+          ...p,
+          search: debouncedSearch || undefined,
+          filter: filter || undefined,
+        }),
+      MAX_LIMIT,
+    )
+      .then((items) => {
         if (cancelled) return;
-        setItems(res.items);
-        setTotal(res.total);
+        setItems(items);
       })
       .catch((err) => {
         if (!cancelled) setListError(getErrorMessage(err, "Failed to load this category"));
@@ -191,16 +185,14 @@ function TranslatePageInner() {
     return () => {
       cancelled = true;
     };
-  }, [step, activeCategory, limit, offset, debouncedSearch, filter]);
+  }, [step, activeCategory, debouncedSearch, filter]);
 
   function openCategory(tile: { id: string; name: string }) {
     setActiveCategory({ id: tile.id, name: tile.name });
     setSearch("");
     setDebouncedSearch("");
     setFilter("");
-    setOffset(0);
     setItems([]);
-    setTotal(0);
     setSentenceError(null);
     setStep("category");
   }
@@ -464,10 +456,7 @@ function TranslatePageInner() {
           />
           <select
             value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value as TranslatedFilter);
-              setOffset(0);
-            }}
+            onChange={(e) => setFilter(e.target.value as TranslatedFilter)}
             className="rounded-lg bg-surface-card px-4 py-3 text-sm text-ink ring-1 ring-border"
           >
             <option value="">All sentences</option>
@@ -496,7 +485,7 @@ function TranslatePageInner() {
                   item.hasTranslated ? "bg-brand-light/40" : "bg-surface"
                 }`}
               >
-                <span className="w-7 flex-shrink-0 text-xs font-semibold text-ink-muted">{offset + index + 1}</span>
+                <span className="w-7 flex-shrink-0 text-xs font-semibold text-ink-muted">{index + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ink">{textIn(item, promptLanguage)}</p>
                 </div>
@@ -505,18 +494,6 @@ function TranslatePageInner() {
             ))}
           </div>
         )}
-
-        <Pagination
-          offset={offset}
-          limit={limit}
-          total={total}
-          onChange={setOffset}
-          onLimitChange={(n) => {
-            setLimit(n);
-            setOffset(0);
-          }}
-          showPageNumbers
-        />
       </div>
     );
   }

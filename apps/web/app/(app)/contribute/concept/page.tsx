@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   api,
+  fetchAllPages,
   getErrorMessage,
   type Category,
   type ConceptDetail,
@@ -17,7 +18,6 @@ import { tileAccentBg } from "@/lib/tile-accent";
 import { useAuthStore } from "@/lib/store";
 import { seededShuffle } from "@/lib/shuffle";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
-import { Pagination } from "@/components/admin-pagination";
 import AudioRecorder from "@/components/audio-recorder";
 import { SuggestBetterImageButton } from "@/components/suggest-better-image-button";
 import { ImageCarousel } from "@/components/image-carousel";
@@ -29,7 +29,7 @@ type Step = "categories" | "concepts" | "record";
 // reload restores this from the URL alone, with no counts to show anyway.
 type ActiveCategory = { id: string; name: string } | null;
 
-const LIST_PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
 
 export default function ConceptPage() {
   return (
@@ -62,9 +62,6 @@ function ConceptPageInner() {
   const [lastVisitedCategory, setLastVisitedCategory] = useState<Category | null>(null);
 
   const [concepts, setConcepts] = useState<ConceptListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", LIST_PAGE_SIZE));
   const [loadingConcepts, setLoadingConcepts] = useState(false);
   const [conceptSearch, setConceptSearch] = useState(() => readUrlParam("search", ""));
   const [debouncedConceptSearch, setDebouncedConceptSearch] = useState(() => readUrlParam("search", ""));
@@ -125,20 +122,19 @@ function ConceptPageInner() {
     categoryId: step === "concepts" ? (category?.id ?? undefined) : undefined,
     categoryName: step === "concepts" ? (category?.name ?? undefined) : undefined,
     search: step === "concepts" ? debouncedConceptSearch : undefined,
-    offset: step === "concepts" ? offset : undefined,
-    limit: step === "concepts" ? limit : undefined,
   });
 
   function loadConcepts() {
     if (!category) return;
     const requestId = ++conceptsRequestId.current;
     setLoadingConcepts(true);
-    api.concepts
-      .getAll({ categoryId: category.id, search: debouncedConceptSearch.trim() || undefined, limit, offset })
-      .then((res) => {
+    fetchAllPages(
+      (p) => api.concepts.getAll({ ...p, categoryId: category.id, search: debouncedConceptSearch.trim() || undefined }),
+      MAX_LIMIT,
+    )
+      .then((items) => {
         if (requestId !== conceptsRequestId.current) return;
-        setConcepts(res.items);
-        setTotal(res.total);
+        setConcepts(items);
       })
       .finally(() => {
         if (requestId === conceptsRequestId.current) setLoadingConcepts(false);
@@ -151,17 +147,16 @@ function ConceptPageInner() {
     setStep("concepts");
     setConceptSearch("");
     setDebouncedConceptSearch("");
-    setOffset(0);
   }
 
   useEffect(() => {
     if (step !== "concepts" || !category) return;
     loadConcepts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, category, limit, offset, debouncedConceptSearch]);
+  }, [step, category, debouncedConceptSearch]);
 
   // Re-query as the user types, rather than filtering the already-fetched
-  // page client-side, since a search can match concepts outside the current page.
+  // list client-side, since a search can match concepts not yet fetched.
   useEffect(() => {
     if (isFirstSearchRun.current) {
       isFirstSearchRun.current = false;
@@ -169,7 +164,6 @@ function ConceptPageInner() {
     }
     const timeout = setTimeout(() => {
       setDebouncedConceptSearch(conceptSearch);
-      setOffset(0);
     }, 250);
     return () => clearTimeout(timeout);
   }, [conceptSearch]);
@@ -386,17 +380,6 @@ function ConceptPageInner() {
               ))}
             </div>
           )}
-          <Pagination
-            offset={offset}
-            limit={limit}
-            total={total}
-            onChange={setOffset}
-            onLimitChange={(n) => {
-              setLimit(n);
-              setOffset(0);
-            }}
-            showPageNumbers
-          />
         </>
       )}
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   api,
   downloadBlob,
+  fetchAllPages,
   getErrorMessage,
   type AdminUser,
   type AdminUsersQuery,
@@ -18,7 +19,6 @@ import {
 import { EDUCATION_LEVEL_OPTIONS, GENDER_OPTIONS } from "@/lib/demographics-constants";
 import { useAuthStore } from "@/lib/store";
 import { LEVEL_COLOR } from "@/lib/level";
-import { Pagination } from "@/components/admin-pagination";
 import { AdminUndoButton } from "@/components/admin-undo-button";
 import { AdminMultiSelect } from "@/components/admin-multi-select";
 import { AdminUserActionModal } from "@/components/admin-user-action-modal";
@@ -26,7 +26,7 @@ import { AdminUserDetailsModal } from "@/components/admin-user-details-modal";
 import { AdminUserCredentialsModal } from "@/components/admin-user-credentials-modal";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
 
-const DEFAULT_PAGE_SIZE = 20;
+const MAX_LIMIT = 1000;
 
 const ROLE_OPTIONS = ["contributor", "volunteer", "reviewer", "admin", "super_admin"] as const;
 const STATUS_OPTIONS: UserStatusFilter[] = ["active", "restricted", "suspended"];
@@ -178,9 +178,6 @@ export default function AdminUsersPage() {
   const currentUser = useAuthStore((s) => s.user);
   const [filters, setFilters] = useState<Filters>(readInitialFilters);
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(() => readUrlParam("offset", 0));
-  const [limit, setLimit] = useState(() => readUrlParam("limit", DEFAULT_PAGE_SIZE));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -201,13 +198,10 @@ export default function AdminUsersPage() {
 
   function update<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters((prev) => ({ ...prev, [key]: value }));
-    setOffset(0);
   }
 
-  const query = useMemo<AdminUsersQuery>(
+  const query = useMemo<Omit<AdminUsersQuery, "limit" | "offset">>(
     () => ({
-      limit,
-      offset,
       search: trimOrUndefined(filters.search),
       role: filters.role,
       status: filters.status,
@@ -237,18 +231,14 @@ export default function AdminUsersPage() {
       joined_to: filters.joinedTo ? new Date(`${filters.joinedTo}T23:59:59.999Z`).toISOString() : undefined,
       sort: filters.sort,
     }),
-    [filters, limit, offset],
+    [filters],
   );
 
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    api.admin
-      .getUsers(query)
-      .then((res) => {
-        setUsers(res.items);
-        setTotal(res.total);
-      })
+    fetchAllPages((p) => api.admin.getUsers({ ...query, ...p }), MAX_LIMIT)
+      .then((items) => setUsers(items))
       .catch((err) => setError(getErrorMessage(err, "Failed to load users")))
       .finally(() => setLoading(false));
   }, [query]);
@@ -259,8 +249,6 @@ export default function AdminUsersPage() {
   }, [load]);
 
   useUrlStateSync({
-    offset,
-    limit,
     search: filters.search,
     role: filters.role.join(","),
     status: filters.status.join(","),
@@ -320,11 +308,6 @@ export default function AdminUsersPage() {
       setQuarters([]);
     }
   }, [filters.villageId]);
-
-  function handleLimitChange(newLimit: number) {
-    setLimit(newLimit);
-    setOffset(0);
-  }
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -540,7 +523,6 @@ export default function AdminUsersPage() {
             type="button"
             onClick={() => {
               setFilters((prev) => ({ ...EMPTY_FILTERS, search: prev.search, sort: prev.sort }));
-              setOffset(0);
             }}
             className="text-sm font-semibold text-brand hover:underline"
           >
@@ -969,8 +951,6 @@ export default function AdminUsersPage() {
           </table>
         </div>
       )}
-
-      {!loading && <Pagination offset={offset} limit={limit} total={total} onChange={setOffset} onLimitChange={handleLimitChange} />}
 
       {actionUser ? (
         <AdminUserActionModal user={actionUser} onClose={() => setActionUser(null)} onDone={load} />
