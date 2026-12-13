@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
 import { loadLevelThresholds } from "@/lib/level";
 import Nav from "@/components/nav";
+import Footer from "@/components/footer";
 
 // Registration only ever asked for email/password -- onboarding (the real
 // name, demographics, primary language) was a separate step a user could
@@ -42,9 +43,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-surface-muted">
+    <div className="flex min-h-screen flex-col bg-surface-muted">
       <Nav />
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <Footer />
     </div>
   );
 }
