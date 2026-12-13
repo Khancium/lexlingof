@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api, getErrorMessage } from "@/lib/api";
 import { TermsAcknowledgement } from "@/components/terms-acknowledgement";
+import { formatEffectiveDate, renderTermsContent } from "@/components/terms-content";
 
 const schema = z
   .object({
@@ -27,6 +28,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [termsVersion, setTermsVersion] = useState<string | null>(null);
+  const [termsContent, setTermsContent] = useState<string | null>(null);
   const [acknowledgementItems, setAcknowledgementItems] = useState<string[] | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const {
@@ -43,6 +45,7 @@ export default function RegisterPage() {
       .get()
       .then((t) => {
         setTermsVersion(t.version);
+        setTermsContent(t.content.replace("{{EFFECTIVE_DATE}}", formatEffectiveDate()));
         setAcknowledgementItems(t.acknowledgementItems);
       })
       .catch(() => setTermsVersion(null));
@@ -64,7 +67,7 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface-muted px-4">
-      <div className="card-duo w-full max-w-sm rounded-3xl bg-surface p-8 shadow-sm border border-border">
+      <div className="card-duo w-full max-w-md rounded-3xl bg-surface p-8 shadow-sm border border-border">
         <h1 className="mb-6 text-2xl font-bold text-ink">Create Account</h1>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -102,12 +105,19 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2 rounded-lg bg-surface-card p-3">
-            <p className="text-sm text-ink-muted">
-              Read the full{" "}
+            <p className="text-sm font-medium text-ink">Terms and Conditions</p>
+            <div className="h-40 overflow-y-auto rounded-lg border border-border bg-surface p-3">
+              {termsContent ? (
+                <div className="space-y-2 [&_h1]:text-base [&_h2]:mt-3 [&_h2]:text-sm">{renderTermsContent(termsContent)}</div>
+              ) : (
+                <p className="text-sm text-ink-muted">Loading...</p>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted">
+              Full page:{" "}
               <Link href="/terms" target="_blank" className="font-medium text-brand hover:underline">
-                Terms and Conditions
+                open Terms and Conditions
               </Link>
-              , then confirm below:
             </p>
             {acknowledgementItems ? (
               <TermsAcknowledgement items={acknowledgementItems} onAgreedChange={setTermsAccepted} />
