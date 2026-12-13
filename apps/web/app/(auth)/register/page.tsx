@@ -29,6 +29,7 @@ export default function RegisterPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [termsVersion, setTermsVersion] = useState<string | null>(null);
   const [termsContent, setTermsContent] = useState<string | null>(null);
+  const [termsLoadError, setTermsLoadError] = useState(false);
   const [acknowledgementItems, setAcknowledgementItems] = useState<string[] | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const {
@@ -48,7 +49,10 @@ export default function RegisterPage() {
         setTermsContent(t.content.replace("{{EFFECTIVE_DATE}}", formatEffectiveDate()));
         setAcknowledgementItems(t.acknowledgementItems);
       })
-      .catch(() => setTermsVersion(null));
+      .catch(() => {
+        setTermsVersion(null);
+        setTermsLoadError(true);
+      });
   }, []);
 
   async function onSubmit(values: FormValues) {
@@ -79,7 +83,7 @@ export default function RegisterPage() {
               autoComplete="email"
               className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 outline-none ring-1 ring-border focus:ring-2 focus:ring-brand"
             />
-            {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+            {errors.email && <p className="mt-1 text-xs text-danger-dark">{errors.email.message}</p>}
           </div>
 
           <div>
@@ -90,7 +94,7 @@ export default function RegisterPage() {
               autoComplete="new-password"
               className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 outline-none ring-1 ring-border focus:ring-2 focus:ring-brand"
             />
-            {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+            {errors.password && <p className="mt-1 text-xs text-danger-dark">{errors.password.message}</p>}
           </div>
 
           <div>
@@ -101,7 +105,7 @@ export default function RegisterPage() {
               autoComplete="new-password"
               className="w-full rounded-lg bg-surface-card px-4 py-3 text-ink placeholder:text-gray-400 outline-none ring-1 ring-border focus:ring-2 focus:ring-brand"
             />
-            {errors.confirmPassword && <p className="mt-1 text-xs text-red-600">{errors.confirmPassword.message}</p>}
+            {errors.confirmPassword && <p className="mt-1 text-xs text-danger-dark">{errors.confirmPassword.message}</p>}
           </div>
 
           <div className="space-y-2 rounded-lg bg-surface-card p-3">
@@ -109,19 +113,21 @@ export default function RegisterPage() {
             <div className="h-40 overflow-y-auto rounded-lg border border-border bg-surface p-3">
               {termsContent ? (
                 <div className="space-y-2 [&_h1]:text-base [&_h2]:mt-3 [&_h2]:text-sm">{renderTermsContent(termsContent)}</div>
+              ) : termsLoadError ? (
+                <p className="text-sm text-danger-dark">Could not load the Terms and Conditions -- please refresh and try again.</p>
               ) : (
                 <p className="text-sm text-ink-muted">Loading...</p>
               )}
             </div>
             <p className="text-xs text-ink-muted">
               Full page:{" "}
-              <Link href="/terms" target="_blank" className="font-medium text-brand hover:underline">
+              <Link href="/terms" target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
                 open Terms and Conditions
               </Link>
             </p>
             {acknowledgementItems ? (
               <TermsAcknowledgement items={acknowledgementItems} onAgreedChange={setTermsAccepted} />
-            ) : (
+            ) : termsLoadError ? null : (
               <p className="text-sm text-ink-muted">Loading...</p>
             )}
           </div>

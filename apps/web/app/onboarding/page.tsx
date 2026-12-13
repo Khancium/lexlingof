@@ -201,7 +201,7 @@ export default function OnboardingPage() {
           <div>
             <label className={labelClass}>Full Name</label>
             <input {...register("fullName")} className={inputClass} placeholder="Full name" />
-            {errors.fullName && <p className="mt-1 text-xs text-red-600">{errors.fullName.message}</p>}
+            {errors.fullName && <p className="mt-1 text-xs text-danger-dark">{errors.fullName.message}</p>}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -214,7 +214,7 @@ export default function OnboardingPage() {
                 max={maxDateOfBirth}
                 className={inputClass}
               />
-              {errors.dateOfBirth && <p className="mt-1 text-xs text-red-600">{errors.dateOfBirth.message}</p>}
+              {errors.dateOfBirth && <p className="mt-1 text-xs text-danger-dark">{errors.dateOfBirth.message}</p>}
             </div>
             <div>
               <label className={labelClass}>Gender</label>
@@ -228,7 +228,7 @@ export default function OnboardingPage() {
                   </option>
                 ))}
               </select>
-              {errors.gender && <p className="mt-1 text-xs text-red-600">{errors.gender.message}</p>}
+              {errors.gender && <p className="mt-1 text-xs text-danger-dark">{errors.gender.message}</p>}
             </div>
           </div>
 
@@ -244,7 +244,7 @@ export default function OnboardingPage() {
                 </option>
               ))}
             </select>
-            {errors.motherTongue && <p className="mt-1 text-xs text-red-600">{errors.motherTongue.message}</p>}
+            {errors.motherTongue && <p className="mt-1 text-xs text-danger-dark">{errors.motherTongue.message}</p>}
           </div>
 
           <div>
@@ -256,7 +256,7 @@ export default function OnboardingPage() {
                 <Combobox id="tribe" value={field.value ?? ""} onChange={field.onChange} options={tribes} placeholder="Tribe" />
               )}
             />
-            {errors.tribe && <p className="mt-1 text-xs text-red-600">{errors.tribe.message}</p>}
+            {errors.tribe && <p className="mt-1 text-xs text-danger-dark">{errors.tribe.message}</p>}
 
             {subTribeSlots.map((slot, i) => (
               <div key={i} className="mt-2 pl-4">
@@ -298,7 +298,7 @@ export default function OnboardingPage() {
                   </option>
                 ))}
               </select>
-              {errors.countryCode && <p className="mt-1 text-xs text-red-600">{errors.countryCode.message}</p>}
+              {errors.countryCode && <p className="mt-1 text-xs text-danger-dark">{errors.countryCode.message}</p>}
             </div>
             <div>
               <label className={labelClass}>City</label>
@@ -316,7 +316,7 @@ export default function OnboardingPage() {
                   />
                 )}
               />
-              {errors.city && <p className="mt-1 text-xs text-red-600">{errors.city.message}</p>}
+              {errors.city && <p className="mt-1 text-xs text-danger-dark">{errors.city.message}</p>}
             </div>
           </div>
 
@@ -335,7 +335,7 @@ export default function OnboardingPage() {
                 />
               )}
             />
-            {errors.village && <p className="mt-1 text-xs text-red-600">{errors.village.message}</p>}
+            {errors.village && <p className="mt-1 text-xs text-danger-dark">{errors.village.message}</p>}
 
             {quarterOpen ? (
               <div className="mt-2 pl-4">
@@ -390,7 +390,7 @@ export default function OnboardingPage() {
             </div>
           </div>
 
-          {serverError && <p className="text-sm text-red-600">{serverError}</p>}
+          {serverError && <p className="text-sm text-danger-dark">{serverError}</p>}
 
           <button
             type="submit"
