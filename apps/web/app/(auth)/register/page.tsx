@@ -47,7 +47,7 @@ export default function RegisterPage() {
       .then((t) => {
         setTermsVersion(t.version);
         setTermsContent(t.content.replace("{{EFFECTIVE_DATE}}", formatEffectiveDate()));
-        setAcknowledgementItems(t.acknowledgementItems);
+        setAcknowledgementItems(t.acknowledgementItems ?? null);
       })
       .catch(() => {
         setTermsVersion(null);
