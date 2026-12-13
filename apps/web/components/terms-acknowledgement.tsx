@@ -14,14 +14,20 @@ export function TermsAcknowledgement({
   items,
   onAgreedChange,
 }: {
-  items: string[];
+  items: string[] | null | undefined;
   onAgreedChange?: (agreed: boolean) => void;
 }) {
-  const subItems = items.slice(0, -1);
-  const masterLabel = items[items.length - 1];
+  // Defensive against a stale backend that predates this field (e.g. a
+  // frontend deploy that landed before its matching backend deploy) --
+  // degrade to nothing rendered rather than crashing the whole page.
+  const safeItems = items ?? [];
+  const subItems = safeItems.slice(0, -1);
+  const masterLabel = safeItems[safeItems.length - 1];
 
   const [checked, setChecked] = useState<boolean[]>(() => subItems.map(() => true));
   const [agreed, setAgreed] = useState(false);
+
+  if (safeItems.length === 0) return null;
 
   function toggleSub(index: number) {
     const next = checked.map((c, i) => (i === index ? !c : c));
