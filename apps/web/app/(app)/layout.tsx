@@ -17,26 +17,35 @@ const ONBOARDING_REQUIRED_SINCE = new Date("2026-11-25T10:41:20.000Z");
 
 // The root layout's AuthProvider already blocks rendering (full-screen
 // spinner) until the initial loadUser() call resolves, so by the time this
-// layout runs, isLoading is already false -- this only needs to redirect
-// when there's genuinely no user.
+// layout runs, isLoading is normally already false -- the isLoading check
+// below is a defensive backstop against that ordering assumption, not the
+// primary guard, so a still-in-flight loadUser() (e.g. re-fetching the
+// session after a hard reload) can never be misread as "no session" and
+// bounce someone straight to /login.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((state) => state.user);
+  const isLoading = useAuthStore((state) => state.isLoading);
   const router = useRouter();
 
   const needsOnboarding =
     !!user && !user.language && new Date(user.createdAt) >= ONBOARDING_REQUIRED_SINCE;
 
   useEffect(() => {
+    if (isLoading) return;
     if (!user) {
       router.replace("/login");
     } else if (needsOnboarding) {
       router.replace("/onboarding");
     }
-  }, [user, needsOnboarding, router]);
+  }, [user, isLoading, needsOnboarding, router]);
 
   useEffect(() => {
     loadLevelThresholds();
   }, []);
+
+  if (isLoading) {
+    return null;
+  }
 
   if (!user || needsOnboarding) {
     return null;
