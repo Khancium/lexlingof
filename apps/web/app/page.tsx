@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { api, type CorpusStats } from "@/lib/api";
+import Footer from "@/components/footer";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,8 @@ export default async function LandingPage() {
           </div>
         </section>
       ) : null}
+
+      <Footer />
     </div>
   );
 }
