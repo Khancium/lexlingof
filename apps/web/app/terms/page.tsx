@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { TermsAcknowledgement } from "@/components/terms-acknowledgement";
 
 export const dynamic = "force-dynamic";
+
+/** Formats today -- the day this page is actually being viewed/agreed to -- as "13 December 2026". */
+function formatEffectiveDate(): string {
+  return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
 
 /** Renders inline **bold** within an otherwise-plain line of text. */
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
@@ -88,9 +94,12 @@ export default async function TermsPage() {
 
       <div className="card-duo space-y-3 rounded-3xl border border-border bg-surface p-8 shadow-sm">
         {terms ? (
-          renderTermsContent(terms.content)
+          <>
+            {renderTermsContent(terms.content.replace("{{EFFECTIVE_DATE}}", formatEffectiveDate()))}
+            <TermsAcknowledgement items={terms.acknowledgementItems} />
+          </>
         ) : (
-          <p className="text-sm text-red-600">Could not load the Terms and Conditions right now -- please try again shortly.</p>
+          <p className="text-sm text-danger-dark">Could not load the Terms and Conditions right now -- please try again shortly.</p>
         )}
       </div>
     </div>

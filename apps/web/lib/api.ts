@@ -192,7 +192,7 @@ export type AuthUser = {
 
 export type AuthResponse = TokenPair & { user: AuthUser };
 
-export type TermsResponse = { version: string; content: string };
+export type TermsResponse = { version: string; content: string; acknowledgementItems: string[] };
 
 export type NotificationItem = {
   id: string;

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api, getErrorMessage } from "@/lib/api";
+import { TermsAcknowledgement } from "@/components/terms-acknowledgement";
 
 const schema = z
   .object({
@@ -26,6 +27,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [termsVersion, setTermsVersion] = useState<string | null>(null);
+  const [acknowledgementItems, setAcknowledgementItems] = useState<string[] | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const {
     register,
@@ -39,7 +41,10 @@ export default function RegisterPage() {
   useEffect(() => {
     api.terms
       .get()
-      .then((t) => setTermsVersion(t.version))
+      .then((t) => {
+        setTermsVersion(t.version);
+        setAcknowledgementItems(t.acknowledgementItems);
+      })
       .catch(() => setTermsVersion(null));
   }, []);
 
@@ -96,22 +101,22 @@ export default function RegisterPage() {
             {errors.confirmPassword && <p className="mt-1 text-xs text-red-600">{errors.confirmPassword.message}</p>}
           </div>
 
-          <label className="flex items-start gap-2 text-sm text-ink-muted">
-            <input
-              type="checkbox"
-              checked={termsAccepted}
-              onChange={(e) => setTermsAccepted(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-border"
-            />
-            <span>
-              I have read and agree to the{" "}
+          <div className="space-y-2 rounded-lg bg-surface-card p-3">
+            <p className="text-sm text-ink-muted">
+              Read the full{" "}
               <Link href="/terms" target="_blank" className="font-medium text-brand hover:underline">
                 Terms and Conditions
               </Link>
-            </span>
-          </label>
+              , then confirm below:
+            </p>
+            {acknowledgementItems ? (
+              <TermsAcknowledgement items={acknowledgementItems} onAgreedChange={setTermsAccepted} />
+            ) : (
+              <p className="text-sm text-ink-muted">Loading...</p>
+            )}
+          </div>
 
-          {serverError && <p className="text-sm text-red-600">{serverError}</p>}
+          {serverError && <p className="text-sm text-danger-dark">{serverError}</p>}
 
           <button
             type="submit"
