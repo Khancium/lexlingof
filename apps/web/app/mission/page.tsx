@@ -1,6 +1,6 @@
-import Link from "next/link";
 import Script from "next/script";
 import Footer from "@/components/footer";
+import { BackToLexlingoLink } from "@/components/back-to-lexlingo-link";
 
 export const metadata = {
   title: "Our Mission | Lexlingo",
@@ -11,9 +11,7 @@ export default function MissionPage() {
   return (
     <div className="min-h-screen bg-surface-muted text-ink">
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-10">
-        <Link href="/" className="text-sm font-medium text-brand hover:underline">
-          ← Back to Lexlingo
-        </Link>
+        <BackToLexlingoLink />
 
         <div className="card-duo space-y-4 rounded-3xl border border-border bg-surface p-8 shadow-sm">
           <h1 className="text-2xl font-bold text-ink">Our Mission</h1>
