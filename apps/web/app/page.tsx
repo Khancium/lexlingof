@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { api, type CorpusStats } from "@/lib/api";
 import Footer from "@/components/footer";
+import { LandingHeaderActions } from "@/components/landing-header-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -43,13 +44,8 @@ export default async function LandingPage() {
       <header className="border-b border-border bg-surface px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <span className="text-xl font-bold text-brand">Lexlingo</span>
-          <div className="flex gap-3">
-            <Link href="/login" className="rounded-full px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink">
-              Log In
-            </Link>
-            <Link href="/register" className="btn-duo bg-brand px-4 py-2 text-sm font-semibold text-ink-inverted hover:bg-brand-dark">
-              Register
-            </Link>
+          <div className="flex items-center gap-3">
+            <LandingHeaderActions />
           </div>
         </div>
       </header>
