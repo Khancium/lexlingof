@@ -12,9 +12,20 @@ export default function Footer() {
           </p>
         </div>
 
-        <Link href="/mission" className="btn-duo bg-brand px-6 py-3 font-semibold text-ink-inverted hover:bg-brand-dark">
+        {/* Opens the donation page directly in a new tab, rather than
+           navigating the SPA to /mission first -- clicking this used to send
+           authenticated users through an internal-page-then-external-site
+           round trip, and coming back via the browser's Back button could
+           corrupt the session along the way. A plain new-tab link never
+           touches this tab's history at all. */}
+        <a
+          href="https://www.buymeacoffee.com/khancium"
+          target="_blank"
+          rel="noreferrer"
+          className="btn-duo bg-brand px-6 py-3 font-semibold text-ink-inverted hover:bg-brand-dark"
+        >
           ☕ Support Our Mission
-        </Link>
+        </a>
 
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-ink-muted">
           <Link href="/mission" className="hover:text-ink hover:underline">
