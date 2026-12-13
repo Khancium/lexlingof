@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
-import { CURRENT_TERMS_VERSION, TERMS_CONTENT } from "../../content/terms.js";
+import { CURRENT_TERMS_VERSION, TERMS_ACKNOWLEDGEMENT_ITEMS, TERMS_CONTENT } from "../../content/terms.js";
 
 /**
  * Public, unauthenticated, no API key required (unlike public-content.routes.ts,
@@ -12,6 +12,6 @@ import { CURRENT_TERMS_VERSION, TERMS_CONTENT } from "../../content/terms.js";
  */
 export default async function termsRoutes(fastify: FastifyInstance) {
   fastify.get("/terms", async () => {
-    return { version: CURRENT_TERMS_VERSION, content: TERMS_CONTENT };
+    return { version: CURRENT_TERMS_VERSION, content: TERMS_CONTENT, acknowledgementItems: TERMS_ACKNOWLEDGEMENT_ITEMS };
   });
 }
