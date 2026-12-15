@@ -189,7 +189,7 @@ function TranslatePageInner() {
     };
   }, [step, activeCategory, debouncedSearch, filter]);
 
-  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "category" && !loadingList);
+  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "category", loadingList);
 
   function openCategory(tile: { id: string; name: string }) {
     setActiveCategory({ id: tile.id, name: tile.name });

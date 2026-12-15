@@ -157,7 +157,7 @@ function ConceptPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, category, debouncedConceptSearch]);
 
-  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "concepts" && !loadingConcepts);
+  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "concepts", loadingConcepts);
 
   // Re-query as the user types, rather than filtering the already-fetched
   // list client-side, since a search can match concepts not yet fetched.

@@ -93,7 +93,7 @@ function ScenePageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, debouncedSearch, userId]);
 
-  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "list" && !loadingScenes);
+  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "list", loadingScenes);
 
   // Re-query as the user types, rather than filtering the already-fetched
   // list client-side, since a search can match scenes not yet fetched.

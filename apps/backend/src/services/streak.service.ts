@@ -19,9 +19,17 @@ function daysBetween(fromIso: string, toIso: string): number {
  * inside the same transaction as the contribution it's recording activity
  * for, and only once per contribution (calling it twice for one contribution
  * would double-count qualifyingContributionsToday).
+ *
+ * `FOR UPDATE` holds this row's lock until the caller's transaction commits,
+ * so two overlapping submissions from the same user (double-tap, two tabs, a
+ * retried request) are forced to apply one after the other instead of both
+ * reading the same pre-update row and one silently clobbering the other's
+ * increment -- without it, word/translation/audio-upload submissions (which,
+ * unlike scene's, have no per-user lock of their own) could lose a day's
+ * qualifying contribution under concurrent load.
  */
 export async function updateStreakOnContribution(tx: Tx, userId: string): Promise<{ currentStreak: number }> {
-  const [streak] = await tx.select().from(streaks).where(eq(streaks.userId, userId)).limit(1);
+  const [streak] = await tx.select().from(streaks).where(eq(streaks.userId, userId)).limit(1).for("update");
   if (!streak) {
     throw new HttpError(500, "STREAK_MISSING", "streaks row not found for user");
   }
