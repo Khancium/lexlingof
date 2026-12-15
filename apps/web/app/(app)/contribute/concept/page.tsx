@@ -18,6 +18,7 @@ import { tileAccentBg } from "@/lib/tile-accent";
 import { useAuthStore } from "@/lib/store";
 import { seededShuffle } from "@/lib/shuffle";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
+import { useListScrollRestore, useRestoreScrollWhenReady } from "@/lib/scroll-restore";
 import AudioRecorder from "@/components/audio-recorder";
 import { SuggestBetterImageButton } from "@/components/suggest-better-image-button";
 import { ImageCarousel } from "@/components/image-carousel";
@@ -50,6 +51,7 @@ function ConceptPageInner() {
   const { languageId, dialectId, isLoading: languageLoading } = useContributorLanguage();
   const userId = useAuthStore((state) => state.user?.id);
   const autoLoadNext = useAuthStore((state) => state.user?.autoLoadNext ?? true);
+  const { saveScroll, armRestore, restoreScrollWhenReady } = useListScrollRestore();
 
   const [step, setStep] = useState<Step>(() => (readUrlParam("view", "categories") === "list" ? "concepts" : "categories"));
 
@@ -154,6 +156,8 @@ function ConceptPageInner() {
     loadConcepts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, category, debouncedConceptSearch]);
+
+  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "concepts" && !loadingConcepts);
 
   // Re-query as the user types, rather than filtering the already-fetched
   // list client-side, since a search can match concepts not yet fetched.
@@ -286,7 +290,14 @@ function ConceptPageInner() {
           </Link>
         ) : (
           <button
-            onClick={() => (step === "record" ? setStep("concepts") : setStep("categories"))}
+            onClick={() => {
+              if (step === "record") {
+                setStep("concepts");
+                armRestore();
+              } else {
+                setStep("categories");
+              }
+            }}
             className="btn-duo btn-duo-secondary shrink-0 bg-surface-card px-3 py-1.5 text-xs font-medium text-ink hover:bg-border"
           >
             ← Back
@@ -358,7 +369,10 @@ function ConceptPageInner() {
               {concepts.map((item) => (
                 <button
                   key={item.id}
-                  onClick={() => openConcept(item)}
+                  onClick={() => {
+                    saveScroll();
+                    openConcept(item);
+                  }}
                   className={`card-duo flex flex-col items-center overflow-hidden rounded-2xl text-center shadow-sm transition hover:shadow-md ${
                     item.hasContributed ? "bg-brand-light/40" : "bg-surface"
                   }`}

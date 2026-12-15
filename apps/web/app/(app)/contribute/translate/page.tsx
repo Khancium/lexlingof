@@ -9,6 +9,7 @@ import { tileAccentBg } from "@/lib/tile-accent";
 import { useAuthStore } from "@/lib/store";
 import AudioRecorder from "@/components/audio-recorder";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
+import { useListScrollRestore, useRestoreScrollWhenReady } from "@/lib/scroll-restore";
 
 type Recording = { file: File; durationMs: number; checksum: string };
 type Draft = { transcription: string; romanization: string; ipa: string; recording: Recording | null };
@@ -58,6 +59,7 @@ function TranslatePageInner() {
 
   const { languageId, dialectId, isLoading: languageLoading } = useContributorLanguage();
   const autoLoadNext = useAuthStore((state) => state.user?.autoLoadNext ?? true);
+  const { saveScroll, armRestore, restoreScrollWhenReady } = useListScrollRestore();
 
   // Reload-restore: a saved categoryId means the user was browsing a category's
   // sentences -- "record" never survives a reload (the in-progress audio can't),
@@ -187,6 +189,8 @@ function TranslatePageInner() {
     };
   }, [step, activeCategory, debouncedSearch, filter]);
 
+  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "category" && !loadingList);
+
   function openCategory(tile: { id: string; name: string }) {
     setActiveCategory({ id: tile.id, name: tile.name });
     setSearch("");
@@ -241,6 +245,7 @@ function TranslatePageInner() {
 
   function backFromRecord() {
     setStep(activeCategory ? "category" : "categories");
+    armRestore();
   }
 
   function goPrevious() {
@@ -479,7 +484,10 @@ function TranslatePageInner() {
               // so right-to-left text isn't forced to the left edge.)
               <button
                 key={item.id}
-                onClick={() => openSentence(item)}
+                onClick={() => {
+                  saveScroll();
+                  openSentence(item);
+                }}
                 dir={textDirection(promptLanguage)}
                 className={`card-duo flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-start shadow-sm transition hover:shadow-md ${
                   item.hasTranslated ? "bg-brand-light/40" : "bg-surface"
