@@ -66,10 +66,10 @@ export async function submitWordRecording(userId: string, data: SubmitWordRecord
     throw new HttpError(400, "INVALID_SYNONYM_INDEX", "synonymIndex must be 1, 2 or 3");
   }
 
-  // The authoritative duration is whatever's on the audio file row -- by the
-  // time this runs, silence trimming (the confirm route / storeAudioBuffer)
-  // has already updated it to the final, post-trim value. data.durationMs
-  // (the client's own report, from before any trim) is only a fallback for
+  // The authoritative duration is whatever's on the audio file row -- the
+  // confirm route / storeAudioBuffer already measured it server-side
+  // (audio-trim.service.ts's measureDurationMs) rather than trusting the
+  // client. data.durationMs (the client's own report) is only a fallback for
   // the unexpected case where the row's durationMs is somehow still null.
   const [audioFile] = await db.select({ durationMs: audioFiles.durationMs }).from(audioFiles).where(eq(audioFiles.id, data.audioFileId)).limit(1);
   const durationMs = audioFile?.durationMs ?? data.durationMs;

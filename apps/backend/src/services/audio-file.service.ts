@@ -4,16 +4,10 @@ import { eq } from "drizzle-orm";
 
 import { db } from "../db/index.js";
 import { audioFiles, audioFormat, contributionModule } from "../db/schema.js";
-import { measureDurationMs, trimSilence } from "./audio-trim.service.js";
+import { measureDurationMs } from "./audio-trim.service.js";
 import { HttpError } from "../utils/http-error.js";
 import { sanitizeFilename } from "../utils/filename.js";
 import { storageService } from "./storage.service.js";
-
-// Silence trimming only applies to the two modules the dictionary/language-
-// learning feed actually surfaces to the public site -- a scene narration or
-// a free-form transcription upload may have intentional pauses that aren't
-// ours to remove.
-const SILENCE_TRIM_MODULES: ReadonlySet<ContributionModuleType> = new Set(["WORD", "TRANSLATION"]);
 
 /**
  * For the legacy direct-submit routes, which accept an `audioFileId` from the
@@ -149,24 +143,13 @@ export async function storeAudioBuffer(params: {
   const audioFileId = randomUUID();
   const storageKey = `audio/${params.module.toLowerCase()}/${params.userId}/${audioFileId}.${format}`;
 
-  // Clip long leading/trailing silence before this ever reaches R2 -- the
-  // buffered flow already holds the bytes server-side, so this is the
-  // cheapest point to do it. durationMs stored below is always the final,
-  // post-trim measured value (never the client-reported one), same
-  // authoritative source submitWordRecording reads back later.
-  let finalBuffer = params.buffer;
+  // The stored duration is whatever the client claimed, which drives the word 10s cap, the scene
+  // long-description bonus, and the per-recording segment limit -- measure it server-side here,
+  // where the bytes are already in memory, rather than trusting that number.
+  const finalBuffer = params.buffer;
   let finalDurationMs = Math.round(params.durationMs);
-  if (SILENCE_TRIM_MODULES.has(params.module)) {
-    const trimResult = await trimSilence(params.buffer, format);
-    finalBuffer = trimResult.buffer;
-    finalDurationMs = trimResult.durationMs;
-  } else {
-    // Scene and transcription audio isn't trimmed, so nothing measured it: the stored duration was
-    // whatever the client claimed -- and that number drives the scene long-description bonus and
-    // the per-recording segment limit. Measure it here, where the bytes are in memory.
-    const measured = await measureDurationMs(params.buffer, format);
-    if (measured !== null) finalDurationMs = measured;
-  }
+  const measured = await measureDurationMs(params.buffer, format);
+  if (measured !== null) finalDurationMs = measured;
 
   const checksumSha256 = createHash("sha256").update(finalBuffer).digest("hex");
 
