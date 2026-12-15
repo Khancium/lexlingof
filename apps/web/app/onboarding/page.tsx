@@ -70,6 +70,7 @@ export default function OnboardingPage() {
     register,
     handleSubmit,
     watch,
+    setValue,
     control,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -128,12 +129,21 @@ export default function OnboardingPage() {
 
   const countryName = countries.find((c) => c.code === countryCode)?.name ?? "";
 
+  // Changing a level invalidates whatever was chosen below it, since those
+  // choices belonged to the old parent's option list -- otherwise a stale
+  // city/village/quarter from the previous selection stays in the form and
+  // gets submitted alongside the new parent with no warning (the combobox
+  // just keeps showing it regardless of whether it's still a valid option).
   useEffect(() => {
     if (countryCode) {
       api.geo.getCities(countryCode).then(setCities).catch(() => setCities([]));
     } else {
       setCities([]);
     }
+    setValue("city", "");
+    setValue("village", "");
+    setValue("quarter", "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countryCode]);
 
   useEffect(() => {
@@ -142,6 +152,9 @@ export default function OnboardingPage() {
     } else {
       setVillages([]);
     }
+    setValue("village", "");
+    setValue("quarter", "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countryName, city]);
 
   useEffect(() => {
@@ -151,6 +164,8 @@ export default function OnboardingPage() {
     } else {
       setQuarters([]);
     }
+    setValue("quarter", "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [village, villages]);
 
   async function onSubmit(values: FormValues) {

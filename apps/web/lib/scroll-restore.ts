@@ -20,6 +20,16 @@ import { useCallback, useEffect, useRef } from "react";
 export function useListScrollRestore() {
   const savedY = useRef<number | null>(null);
   const pendingRestore = useRef(false);
+  // The reload effect and the restore effect are both scheduled by the same
+  // setStep() call and run in the same passive-effects flush, so on that
+  // first pass they both still see the PREVIOUS render's `loading` value
+  // (false, from before the reload kicked off) -- a restore fired right then
+  // gets immediately clamped back to 0 when the list collapses to its
+  // loading placeholder a beat later, with no second chance to retry since
+  // pendingRestore is already consumed. Requiring an actual loading=true
+  // sighting since the last armRestore() closes that window: the restore
+  // can only fire on the loading=false that follows a real loading=true.
+  const sawLoadingSinceArm = useRef(false);
 
   const saveScroll = useCallback(() => {
     savedY.current = window.scrollY;
@@ -27,10 +37,16 @@ export function useListScrollRestore() {
 
   const armRestore = useCallback(() => {
     pendingRestore.current = true;
+    sawLoadingSinceArm.current = false;
   }, []);
 
-  const restoreScrollWhenReady = useCallback((ready: boolean) => {
-    if (!ready || !pendingRestore.current) return;
+  const restoreScrollWhenReady = useCallback((stepMatches: boolean, loading: boolean) => {
+    if (!stepMatches) return;
+    if (loading) {
+      sawLoadingSinceArm.current = true;
+      return;
+    }
+    if (!pendingRestore.current || !sawLoadingSinceArm.current) return;
     pendingRestore.current = false;
     const y = savedY.current;
     savedY.current = null;
@@ -52,8 +68,12 @@ export function useListScrollRestore() {
 }
 
 /** Thin wrapper so call sites don't need their own useEffect boilerplate. */
-export function useRestoreScrollWhenReady(restoreScrollWhenReady: (ready: boolean) => void, ready: boolean) {
+export function useRestoreScrollWhenReady(
+  restoreScrollWhenReady: (stepMatches: boolean, loading: boolean) => void,
+  stepMatches: boolean,
+  loading: boolean,
+) {
   useEffect(() => {
-    restoreScrollWhenReady(ready);
-  }, [ready, restoreScrollWhenReady]);
+    restoreScrollWhenReady(stepMatches, loading);
+  }, [stepMatches, loading, restoreScrollWhenReady]);
 }
