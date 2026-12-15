@@ -10,11 +10,6 @@ import { api, getErrorMessage, type NamedOption } from "@/lib/api";
 import { Combobox } from "@/components/combobox";
 import { EDUCATION_LEVEL_OPTIONS, GENDER_OPTIONS, MOTHER_TONGUE_LANGUAGES } from "@/lib/demographics-constants";
 
-// Only Pashto is offered for now -- the other languages stay in
-// MOTHER_TONGUE_LANGUAGES (and so still validate) so they can be added back
-// to this list later without any other change.
-const VISIBLE_MOTHER_TONGUE_LANGUAGES: readonly (typeof MOTHER_TONGUE_LANGUAGES)[number][] = ["Pashto"];
-
 const today = new Date();
 const maxDateOfBirth = today.toISOString().slice(0, 10);
 const minDateOfBirth = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate()).toISOString().slice(0, 10);
@@ -238,7 +233,7 @@ export default function OnboardingPage() {
               <option value="" disabled>
                 Select your language
               </option>
-              {VISIBLE_MOTHER_TONGUE_LANGUAGES.map((lang) => (
+              {MOTHER_TONGUE_LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>
                   {lang}
                 </option>

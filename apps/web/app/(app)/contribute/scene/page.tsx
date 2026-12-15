@@ -9,6 +9,7 @@ import { useContributorLanguage } from "@/lib/useContributorLanguage";
 import { useAuthStore } from "@/lib/store";
 import { seededShuffle } from "@/lib/shuffle";
 import { readUrlParam, useUrlStateSync } from "@/lib/url-state";
+import { useListScrollRestore, useRestoreScrollWhenReady } from "@/lib/scroll-restore";
 import AudioRecorder from "@/components/audio-recorder";
 import { SuggestBetterImageButton } from "@/components/suggest-better-image-button";
 
@@ -34,6 +35,7 @@ function ScenePageInner() {
   const { languageId, dialectId, isLoading: languageLoading } = useContributorLanguage();
   const userId = useAuthStore((state) => state.user?.id);
   const autoLoadNext = useAuthStore((state) => state.user?.autoLoadNext ?? true);
+  const { saveScroll, armRestore, restoreScrollWhenReady } = useListScrollRestore();
 
   const [step, setStep] = useState<Step>("list");
 
@@ -90,6 +92,8 @@ function ScenePageInner() {
     loadScenes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, debouncedSearch, userId]);
+
+  useRestoreScrollWhenReady(restoreScrollWhenReady, step === "list" && !loadingScenes);
 
   // Re-query as the user types, rather than filtering the already-fetched
   // list client-side, since a search can match scenes not yet fetched.
@@ -187,6 +191,7 @@ function ScenePageInner() {
 
   function backFromRecord() {
     setStep("list");
+    armRestore();
   }
 
   /* ---------------------------------- list ---------------------------------- */
@@ -232,7 +237,10 @@ function ScenePageInner() {
             {scenes.map((s) => (
               <button
                 key={s.id}
-                onClick={() => openScene(s)}
+                onClick={() => {
+                  saveScroll();
+                  openScene(s);
+                }}
                 className={`card-duo relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl p-3 text-center shadow-sm transition hover:shadow-md ${
                   s.hasContributed ? "bg-brand-light/40" : "bg-surface"
                 }`}
