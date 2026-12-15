@@ -160,14 +160,14 @@ Additional behaviour worth knowing (added 2026-11-11, *code-read*):
 - The route reads the whole multipart body into memory (limit 110 MB, set in `index.ts`) and
   stores it as `bytea`. MIME type and size are validated **in the worker, after the row
   exists**, and there is no per-user queue cap.
-- **Silence trimming** (`services/audio-trim.service.ts`) applies to WORD and TRANSLATION
-  audio only: ffmpeg `silenceremove` at -55 dB / 0.5 s minimum run, then 0.6 s of padding
-  put back on each end; the result is kept only if it is shorter than the original and at
-  least 1.4 s, otherwise the original stands. On the buffered path it runs synchronously in
-  `storeAudioBuffer` and the stored `durationMs` is the measured post-trim value (commit
-  `7b9e2c0` fixed WORD submissions failing on a `NaN` duration from browser-recorded webm).
-  If ffprobe fails the duration falls back to 0. TRANSCRIPTION (Module 2) audio is never
-  trimmed.
+- **Silence trimming was removed** (2026-12-16): `services/audio-trim.service.ts` no longer
+  clips leading/trailing silence from WORD/TRANSLATION audio. It still exposes
+  `measureDurationMs()` (ffprobe-based, falling back to a full decode for containers with no
+  stored duration — commit `7b9e2c0` fixed WORD submissions failing on a `NaN` duration from
+  browser-recorded webm), which every module's audio is measured with server-side on upload
+  (`storeAudioBuffer`, and the WORD-only re-check in `audio.routes.ts`'s confirm handler) so
+  `durationMs` is never just the client's claim. If ffprobe fails the duration falls back to
+  the client-reported value.
 - For TRANSCRIPTION, the transcription + segments are applied **after** the submit
   transaction commits (so not atomic with it). **Fixed 2026-11-12:** if that second step
   fails, the retry used to find the contribution through `sourceBufferId` and mark the buffer
@@ -1227,9 +1227,9 @@ change or new index was needed.
   `GET /contributions/word/:conceptId/limits` returns `{1: bool, 2: bool, 3: bool}` (which
   slots are taken). An earlier "takes" model was removed (commit `4d4e087`) — mobile still
   speaks the old shape (§8).
-- Recording length is capped at **10 s** (zod, a re-check against the post-trim duration, and
-  the DB `CHECK ck_word_recording_max_duration`; raised from 5 s in `0039`). The stale
-  "3-second"/"5-second" comments were corrected in batch 5.
+- Recording length is capped at **10 s** (zod, a re-check against the server-measured
+  duration, and the DB `CHECK ck_word_recording_max_duration`; raised from 5 s in `0039`). The
+  stale "3-second"/"5-second" comments were corrected in batch 5.
 - **Retake**: re-submitting the same user+concept+slot replaces the audio in place, resets
   the contribution to `pending`, clears verified/rejected fields, bumps `version` and
   `submittedAt`, quarantines the old `audio_files` row and deletes the old R2 object. It

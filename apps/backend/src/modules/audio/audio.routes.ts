@@ -8,7 +8,7 @@ import { db } from "../../db/index.js";
 import { audioFiles, audioUploads, contributionModule, contributions, sceneContributions, translations, userRole, wordRecordings } from "../../db/schema.js";
 import { hasPermission, isReviewerEligible, verifyToken } from "../../middleware/auth.js";
 import { storageService } from "../../services/storage.service.js";
-import { measureDurationMs, trimSilence } from "../../services/audio-trim.service.js";
+import { measureDurationMs } from "../../services/audio-trim.service.js";
 import {
   ALLOWED_MIME_TYPES,
   DEFAULT_MAX_FILE_SIZE_BYTES,
@@ -57,10 +57,6 @@ async function canAccessAudioFile(user: { id: string; role: Role }, audioFile: {
   return Boolean(row);
 }
 
-// Mirrors SILENCE_TRIM_MODULES in audio-file.service.ts -- only these two
-// modules get their recordings' leading/trailing silence trimmed.
-const SILENCE_TRIM_MODULES = new Set(["WORD", "TRANSLATION"]);
-
 // Kept in sync with PLAY_URL_EXPIRY_SECONDS in storage.service.ts, which
 // signs the URL but only returns the string itself.
 const PLAY_URL_EXPIRY_SECONDS = 3600;
@@ -90,16 +86,6 @@ const confirmSchema = z.object({
 });
 
 const idParamSchema = z.object({ id: z.string().uuid() });
-
-/** Runs off the request path -- see the comment at its call site in /:id/confirm. */
-async function trimAndPersist(audioFileId: string, storageKey: string, format: string, mimeType: string): Promise<void> {
-  const original = await storageService.getAudioObjectBuffer(storageKey);
-  const trimResult = await trimSilence(original, format);
-  if (!trimResult.trimmed) return;
-
-  await storageService.uploadAudioBuffer(storageKey, trimResult.buffer, mimeType);
-  await db.update(audioFiles).set({ durationMs: trimResult.durationMs, updatedAt: new Date() }).where(eq(audioFiles.id, audioFileId));
-}
 
 export default async function audioRoutes(fastify: FastifyInstance) {
   fastify.post("/upload-url", { preHandler: verifyToken }, async (request) => {
@@ -201,22 +187,6 @@ export default async function audioRoutes(fastify: FastifyInstance) {
       .update(audioFiles)
       .set({ processingStatus: "uploaded", durationMs, fileSizeBytes: stored.sizeBytes, updatedAt: new Date() })
       .where(eq(audioFiles.id, id));
-
-    // Silence trimming is real I/O (download the whole file from R2, spawn
-    // ffmpeg, re-upload) -- for TRANSLATION, which has no duration cap, that
-    // can take long enough to be a noticeably slow request. Running it
-    // without awaiting here means the client gets its response immediately;
-    // the row's durationMs gets corrected in place once trimming finishes.
-    // submitWordRecording (word.service.ts) already re-reads durationMs from
-    // this row as the authoritative value at submit time rather than
-    // trusting what confirm returned, so this is safe even in the rare case
-    // a submit call lands before the trim finishes (it just falls back to
-    // the pre-trim duration that one time).
-    if (SILENCE_TRIM_MODULES.has(audioFile.moduleType)) {
-      trimAndPersist(id, audioFile.storageKey, audioFile.format, audioFile.mimeType).catch((err) => {
-        console.error(`[audio] silence trim failed for ${id}, keeping original upload:`, err);
-      });
-    }
 
     return { audioFileId: id, storageKey: audioFile.storageKey, durationMs, processingStatus: "uploaded" };
   });
