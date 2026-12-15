@@ -45,6 +45,7 @@ export const MOTHER_TONGUE_LANGUAGES = [
   "Punjabi",
   "Pahari",
   "Koshur",
+  "Urdu",
 ] as const;
 
 export const GENDER_OPTIONS = ["male", "female", "other", "prefer_not_to_say"] as const;
